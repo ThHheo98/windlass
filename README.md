@@ -26,7 +26,9 @@ screen. Median of three runs:
 | Fast 4G (9 Mbps, 60 ms latency) | **1.0 s** | **1.15 s** | 3.6 s |
 | Slow 4G (1.6 Mbps, 150 ms latency) | 2.6 s | 2.8 s | 6.8 s |
 
-- **Panel appears:** the route planner can be used.
+- **Panel appears:** the route planner can be used. These were measured
+  before the Google Maps style layout; the planner's button is now the search
+  card.
 - **Canals on the map:** the canal network, locks and marinas are drawn and
   can be clicked.
 - **Background map fully drawn:** every OSM background tile has loaded.
@@ -166,26 +168,72 @@ water (a drop), Elsan (E), pump-out (P) and rubbish (a bin). Toggles show or
 hide locks and other features, bridges, marinas, the region boundary and each
 facility service; with a service turned off, sites that only offer that service
 are hidden and the others drop its icon. A facility's details list all its
-services, including toilets and showers, and its CRT asset ids. Use “Show
-full route” to fit the canal network in view, and click a symbol or line for
-its details; a lock shows its waterway and CRT asset id.
+services, including toilets and showers, and its CRT asset ids. Click a symbol
+or line for its details; a lock shows its waterway and CRT asset id. On touch
+screens a quick tap on the map acts as a click, because MapLibre otherwise
+swallows it.
 
-The panel collapses with the chevron in its header. On a phone it starts
-collapsed and folds away when you pick route points, so the map stays visible.
-The collapsed bar still shows the route, your position and progress, and the
-"tap the map" prompt with Cancel. On touch screens a quick tap on the map acts
-as a click, because MapLibre otherwise swallows it.
+The layout follows Google Maps:
+
+- **Search card (top left; the top of the screen on a phone):** a start box
+  and a "Where to?" box, a button to swap them, and chips for the lock working
+  pace.
+- **Trip card:** sits under the search card, or as a sheet along the bottom on a
+  phone.
+- **Map buttons (bottom right):**
+  - **Layers** opens the map toggles, a button to show the whole network and
+    the data notes.
+  - **Location** turns your location on, re-centres on you, then turns it off.
+  - **Zoom in and out**, hidden on phones, where you pinch instead.
+
+The map doesn't rotate, since there's no compass button to turn it back to
+north.
 
 The app icon is an original narrowboat drawing (`public/favicon.svg`), with PNG
 versions and a web manifest, so **Add to Home Screen** on a phone shows the
 boat and the name Windlass.
 
-To plan a trip, choose a lock working pace (slow, medium or fast), press “Pick
-start and finish”, then click the map twice. Each click snaps to the nearest
-canal and is rejected if it is more than 500 m away. The fastest route is drawn
-with its locks marked. The panel shows the total time, distance, cruising time
-and lock time, plus the locks in order. Drag either marker to adjust the route;
-changing the pace recalculates it straight away. Press Esc to cancel picking.
+### Plan a trip
+
+The app asks for your location when it opens. If you're within about 5 km of
+the network, the map opens on you; otherwise it shows the whole network. The
+start box says **Your location**, so typing a destination is enough to plan a
+trip.
+
+Typing in either box searches places on the canal (`scripts/place-search.mjs`):
+
+- locks, including other names for them, such as Camden Lock for Hampstead
+  Road Lock
+- marinas, boater facilities, named winding holes and named bridges
+- a short list of well-known canal places, such as Little Venice, Bulls Bridge
+  Junction, Camden Town and Limehouse Basin
+
+Every word you type must start a word of the place's name, so "actons" finds
+Acton's Lock. Names count for more than details such as a lock number or
+waterway. Bridges are matched by name only. Search runs on the device, with no
+geocoding service.
+
+The list also offers **Your location** and **Choose on map**. A point chosen on
+the map, or a dragged marker, snaps to the nearest canal (rejected beyond
+500 m). It's named after the nearest lock, bridge, marina or area within 300 m,
+otherwise after its waterway. Esc cancels choosing on the map.
+
+**Your location** as an end:
+
+- It takes your position when the trip is set up. If you're on the bank or at
+  home, it uses the nearest point on a canal within 500 m.
+- Your position isn't re-planned on every GPS fix; progress along the route
+  is tracked instead.
+- If location is blocked or you're too far from a canal, the start box is left
+  empty and the trip card asks you to choose a starting point.
+
+The fastest route is drawn with its locks marked. The trip card shows:
+
+- the total time, distance and number of locks
+- the cruising time and lock time
+- the locks in order
+
+Changing the pace recalculates it straight away.
 
 **Data licences** (details in [`data/LICENSE.md`](data/LICENSE.md)):
 
@@ -238,18 +286,21 @@ takes about 8 h of cruising, so roughly 15 h in total at `slow`, 12 h 40 m at
 
 ## Show my position
 
-Press **Show my position** to put a blue dot on the canal where you are. The
-browser asks for location permission the first time. Your position stays on
-your device and isn't stored or sent anywhere.
+Location starts when the app opens; the location button turns it off and on.
+The browser asks for permission the first time. Your position stays on your
+device and isn't stored or sent anywhere.
 
-- The dot is snapped onto the canal. A faint circle around it shows the raw GPS
-  fix and its reported accuracy.
-- The map follows you until you pan it; **Re-centre on me** follows again.
-- With a route planned, the panel shows the time and distance left, the locks
-  left and the next lock. **Re-plan from here** (or **Start a route from here**)
-  plans from your position.
-- The status line says when it's finding you, when GPS is weak, when you're away
-  from the canal or route, and when location is blocked or unavailable.
+- The blue dot is snapped onto the canal. Away from the canal it's grey, at the
+  raw fix. A faint circle shows the raw GPS fix and its reported accuracy.
+- The map follows you until you pan it or a route is shown; the location
+  button follows again.
+- With a route planned, the trip card shows the time and distance left, the
+  locks left and the next lock. **Re-plan from here** (or **Start from your
+  location**) plans from where you are now.
+- The trip card says when it's finding you, when GPS is weak, when you're away
+  from the canal or route, and when location is blocked or unavailable. Until
+  you ask for your location or plan a trip that uses it, a blocked location
+  isn't mentioned.
 
 Location only works on a secure page: `https://`, or `localhost` while
 developing.

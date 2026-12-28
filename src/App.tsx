@@ -3,7 +3,6 @@ import {
   LngLatBounds,
   Map,
   Marker,
-  NavigationControl,
   Popup,
   setWorkerUrl,
   type ExpressionSpecification,
@@ -23,9 +22,13 @@ import {
   type LockSpeed,
   type LonLat,
   type Route,
+  type Snap,
 } from '../scripts/route-lib.mjs'
+import { buildPlaces, nearestPlace } from '../scripts/place-search.mjs'
 import { FACILITY_ICONS, addMapIcons, iconSize, iconUrl, type IconName } from './mapIcons'
 import { useMyPosition, type PositionState } from './useMyPosition'
+import { endpointLabel, type Endpoint } from './endpoint'
+import { PlaceInput } from './PlaceInput'
 import './App.css'
 
 type PickTarget = 'start' | 'finish'
@@ -36,7 +39,7 @@ const LOCK_SPEEDS: { value: LockSpeed; label: string }[] = [
   { value: 'fast', label: 'Fast' },
 ]
 
-const OFF_NETWORK_MESSAGE = `That point is more than ${MAX_SNAP_DISTANCE_M} m from a canal on the route. Click closer to a waterway.`
+const OFF_NETWORK_MESSAGE = `That point is more than ${MAX_SNAP_DISTANCE_M} m from a canal on the map. Tap closer to a waterway.`
 
 function formatDuration(minutes: number) {
   const rounded = Math.round(minutes)
@@ -108,16 +111,15 @@ function positionFeatures(state: PositionState) {
       properties: { kind: 'accuracy' },
       geometry: { type: 'Polygon', coordinates: [circlePolygon(state.raw.coord, state.raw.accuracyM)] },
     })
-    if (state.coord) {
-      features.push({
-        type: 'Feature',
-        properties: {
-          kind: 'dot',
-          onCanal: state.status === 'tracking' || state.status === 'held',
-        },
-        geometry: { type: 'Point', coordinates: state.coord },
-      })
-    }
+    // Off the canal, the dot is drawn grey at the raw fix.
+    features.push({
+      type: 'Feature',
+      properties: {
+        kind: 'dot',
+        onCanal: Boolean(state.coord) && (state.status === 'tracking' || state.status === 'held'),
+      },
+      geometry: { type: 'Point', coordinates: state.coord ?? state.raw.coord },
+    })
   }
   return { type: 'FeatureCollection' as const, features }
 }
@@ -451,6 +453,53 @@ const anchorFeatures = (
     : []
 })
 
+const places = buildPlaces(graph)
+
+/** A name for a point on the canal: the nearest place, or the waterway. */
+function pointLabel(snap: Snap) {
+  const near = nearestPlace(places, snap.coord, 300)
+  if (near) return `Near ${near.name}`
+  return snap.edge.name ?? 'Dropped pin'
+}
+
+// The network's bounds grown by about 5 km: a first fix outside this is too far
+// away to be worth flying the map to.
+const NEARBY_MARGIN_DEG = 0.05
+function isNearNetwork([lon, lat]: LonLat) {
+  return (
+    lon >= routeBounds[0][0] - NEARBY_MARGIN_DEG * 1.6 &&
+    lon <= routeBounds[1][0] + NEARBY_MARGIN_DEG * 1.6 &&
+    lat >= routeBounds[0][1] - NEARBY_MARGIN_DEG &&
+    lat <= routeBounds[1][1] + NEARBY_MARGIN_DEG
+  )
+}
+
+/** Why a trip from (or to) your location can't be planned yet, if it can't. */
+function myLocationProblem(state: PositionState): { text: string; tone: 'wait' | 'problem' } {
+  switch (state.status) {
+    case 'locating':
+    case 'low-accuracy':
+    case 'held':
+      return { text: 'Finding your location…', tone: 'wait' }
+    case 'searching':
+    case 'off-canal':
+    case 'off-route':
+      return {
+        text: `You’re more than ${MAX_SNAP_DISTANCE_M} m from a canal on the map. Choose a starting point instead.`,
+        tone: 'problem',
+      }
+    case 'denied':
+      return {
+        text: 'Location is blocked for this site, so choose a starting point. To use your location, allow it in your browser’s site settings.',
+        tone: 'problem',
+      }
+    case 'unavailable':
+      return { text: `${state.reason} Choose a starting point instead.`, tone: 'problem' }
+    default:
+      return { text: 'Turn on your location, or choose a starting point.', tone: 'problem' }
+  }
+}
+
 const graphCounts = {
   nodes: graph.nodes.length,
   edges: graph.edges.length,
@@ -460,7 +509,9 @@ const graphCounts = {
 function App() {
   const mapContainer = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
-  const panelRef = useRef<HTMLElement>(null)
+  const searchRef = useRef<HTMLElement>(null)
+  const tripRef = useRef<HTMLElement>(null)
+  const layersRef = useRef<HTMLDivElement>(null)
   const [showNodes, setShowNodes] = useState(true)
   const [showBridges, setShowBridges] = useState(false)
   const [showBoundary, setShowBoundary] = useState(true)
@@ -472,11 +523,17 @@ function App() {
     rubbish: true,
   })
   const [mapReady, setMapReady] = useState(false)
-  // Phones start with the panel collapsed so the map is visible.
-  const [panelOpen, setPanelOpen] = useState(() => !isPhoneWidth())
+  const [layersOpen, setLayersOpen] = useState(false)
   const [lockSpeed, setLockSpeed] = useState<LockSpeed>('medium')
-  const [start, setStart] = useState<LonLat | null>(null)
-  const [finish, setFinish] = useState<LonLat | null>(null)
+  // Like a satnav, a trip starts where you are until you choose otherwise.
+  const [from, setFrom] = useState<Endpoint | null>({ kind: 'me' })
+  const [to, setTo] = useState<Endpoint | null>(null)
+  // Your position when the trip was set up. The route isn't re-planned on every
+  // GPS fix; progress along it is tracked instead.
+  const [myTripCoord, setMyTripCoord] = useState<LonLat | null>(null)
+  // Location starts by itself on load; its problems are only worth showing
+  // once you've asked for it, or while the trip relies on it.
+  const [askedForLocation, setAskedForLocation] = useState(false)
   const [picking, setPicking] = useState<PickTarget | null>(null)
   const [pickError, setPickError] = useState<string | null>(null)
   const pickingRef = useRef<PickTarget | null>(null)
@@ -497,21 +554,28 @@ function App() {
     setPicking(target)
   }
 
+  const usesMyLocation = from?.kind === 'me' || to?.kind === 'me'
+  const resolve = (endpoint: Endpoint | null) =>
+    endpoint?.kind === 'me' ? myTripCoord : (endpoint?.coord ?? null)
+  const start = resolve(from)
+  const finish = resolve(to)
+  const sameEnds = from?.kind === 'me' && to?.kind === 'me'
+
   const routeResult = useMemo(() => {
-    if (!start || !finish) return null
+    if (!start || !finish || sameEnds) return null
     try {
       return { route: findRoute(graph, start, finish, { lockSpeed }), error: null }
     } catch (error) {
       return { route: null, error: routeErrorMessage(error) }
     }
-  }, [start, finish, lockSpeed])
+  }, [start, finish, sameEnds, lockSpeed])
   const route = routeResult?.route ?? null
 
   // Without a planned route, a simulation replays the whole network route.
   const fallbackRoute = useMemo(() => {
-    const { start: from, finish: to } = graph.anchors
-    if (!from || !to) return null
-    const [a, b] = [graph.nodes[from.vertexId], graph.nodes[to.vertexId]]
+    const { start: anchorStart, finish: anchorFinish } = graph.anchors
+    if (!anchorStart || !anchorFinish) return null
+    const [a, b] = [graph.nodes[anchorStart.vertexId], graph.nodes[anchorFinish.vertexId]]
     try {
       return findRoute(graph, [a.lon, a.lat], [b.lon, b.lat], { lockSpeed })
     } catch {
@@ -519,26 +583,67 @@ function App() {
     }
   }, [lockSpeed])
   const position = useMyPosition({ graph, route, fallbackRoute, lockSpeed })
-  const positionMessage = describePosition(position.state)
+  const offCanal = ['searching', 'off-canal'].includes(position.state.status)
+  const positionMessage =
+    offCanal && (from?.kind === 'me' || to?.kind === 'me')
+      ? ({ text: 'You’re off the canal, so the trip uses the nearest point on it.', tone: 'wait' } as const)
+      : describePosition(position.state)
   const myCoord = 'coord' in position.state ? position.state.coord : null
+  const rawCoord = 'raw' in position.state ? position.state.raw.coord : null
   const progress = 'progress' in position.state ? position.state.progress : undefined
+  // Where a trip from your location starts: your tracked spot on the canal, or
+  // the nearest canal within MAX_SNAP_DISTANCE_M if you're on the bank or at
+  // home, as when tapping the map.
+  const myTripStart = useMemo(
+    () => myCoord ?? (rawCoord ? (snapToNetwork(graph, rawCoord)?.coord ?? null) : null),
+    [myCoord, rawCoord],
+  )
+  const myTripStartRef = useRef(myTripStart)
+  useEffect(() => {
+    myTripStartRef.current = myTripStart
+  }, [myTripStart])
 
-  // Map padding that keeps a point or route clear of the panel: beside it on
-  // wide screens, below it when it spans the width of a phone.
+  // A trip using your location takes your position once there is one.
+  // Set during render (not in an effect) so the route appears in the same pass.
+  if (usesMyLocation && !myTripCoord && myTripStart) setMyTripCoord(myTripStart)
+
+  // Only uses setters and refs, so the map's own handlers can call it.
+  const setEndpoint = (target: PickTarget, endpoint: Endpoint | null) => {
+    setPickError(null)
+    if (target === 'start') setFrom(endpoint)
+    else setTo(endpoint)
+    // A new trip from your location starts from where you are now.
+    setMyTripCoord(myTripStartRef.current)
+  }
+
+  // Ask for your position straight away, so the map can open where you are.
+  // Only on first load (the ref survives StrictMode's second run); later starts
+  // come from the location button.
+  const startPosition = position.start
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (autoStarted.current) return
+    autoStarted.current = true
+    startPosition()
+  }, [startPosition])
+
+  // Map padding that keeps a point or route clear of the cards: beside them on
+  // wide screens, between the search box and the trip sheet on a phone.
   const clearOfPanel = () => {
-    const panel = panelRef.current?.getBoundingClientRect()
     const container = mapRef.current?.getContainer().getBoundingClientRect()
-    const padding = { top: 48, bottom: 48, left: 48, right: 48 }
-    if (!panel || !container) return padding
-    if (panel.right > container.width * 0.6) {
-      return {
-        top: Math.min(panel.bottom + 24, container.height * 0.7),
-        bottom: 24,
-        left: 24,
-        right: 24,
-      }
+    const padding = { top: 48, bottom: 48, left: 48, right: 80 }
+    if (!container) return padding
+    const search = searchRef.current?.getBoundingClientRect()
+    const trip = tripRef.current?.getBoundingClientRect()
+    if (isPhoneWidth()) {
+      const top = (search?.bottom ?? 0) - container.top + 16
+      const bottom = trip && trip.height > 0 ? container.bottom - trip.top + 16 : 48
+      // Leave at least a third of the map for the route itself.
+      const scale = Math.min(1, (container.height * 0.66) / (top + bottom))
+      return { top: top * scale, bottom: bottom * scale, left: 24, right: 24 }
     }
-    return { ...padding, left: panel.right + 32 }
+    const right = Math.max(search?.right ?? 0, trip && trip.height > 0 ? trip.right : 0)
+    return { ...padding, left: right - container.left + 32 }
   }
 
   useEffect(() => {
@@ -878,7 +983,7 @@ function App() {
       }
 
       // Registered after the layer handlers so they still see picking mode on the
-      // click that sets the finish, and skip their popups.
+      // click that sets a point, and skip their popups.
       map.on('click', (event) => {
         if (isDuplicateClick(event)) return
         const target = pickingRef.current
@@ -888,16 +993,9 @@ function App() {
           setPickError(OFF_NETWORK_MESSAGE)
           return
         }
-        setPickError(null)
-        if (target === 'start') {
-          setStart(snapped.coord)
-          pickingRef.current = 'finish'
-          setPicking('finish')
-        } else {
-          setFinish(snapped.coord)
-          pickingRef.current = null
-          setPicking(null)
-        }
+        pickingRef.current = null
+        setPicking(null)
+        setEndpoint(target, { kind: 'point', label: pointLabel(snapped), coord: snapped.coord })
       })
 
       setMapReady(true)
@@ -905,7 +1003,11 @@ function App() {
 
 
     map.on('error', (event) => console.error('MapLibre error:', event.error))
-    map.addControl(new NavigationControl(), 'top-right')
+    // Zoom and location buttons are our own. Without a compass button there'd be
+    // no way back to north up, so the map doesn't rotate.
+    map.dragRotate.disable()
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
 
     // On narrow screens MapLibre shows the credits expanded until the map is
     // dragged, which covers a lot of a phone's map. Show them for a few
@@ -930,17 +1032,13 @@ function App() {
     }
   }, [])
 
-  // Keep the start and finish markers in sync with state. Dragging a marker
-  // snaps it back onto the canal, or back to where it was if it's too far away.
+  // Keep the start and finish markers in sync with the trip. Dragging one
+  // snaps it onto the canal, or back to where it was if it's too far away.
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady) return
 
-    const sync = (
-      target: PickTarget,
-      point: LonLat | null,
-      setPoint: (update: (current: LonLat | null) => LonLat | null) => void,
-    ) => {
+    const sync = (target: PickTarget, point: LonLat | null) => {
       const markers = markersRef.current
       if (!point) {
         markers[target]?.remove()
@@ -949,33 +1047,41 @@ function App() {
       }
       let marker = markers[target]
       if (!marker) {
-        marker = new Marker({
-          color: target === 'start' ? '#26834a' : '#9c3151',
-          draggable: true,
-        })
-          .setLngLat(point)
-          .addTo(map)
-        marker.getElement().setAttribute('aria-label', `Route ${target}`)
+        if (target === 'start') {
+          const element = document.createElement('div')
+          element.className = 'trip-start-marker'
+          marker = new Marker({ element, draggable: true })
+        } else {
+          marker = new Marker({ color: '#d93025', draggable: true })
+        }
+        marker.setLngLat(point).addTo(map)
+        marker.getElement().setAttribute('aria-label', target === 'start' ? 'Trip start' : 'Destination')
         const created = marker
         marker.on('dragend', () => {
           const { lng, lat } = created.getLngLat()
           const snapped = snapToNetwork(graph, [lng, lat])
           if (!snapped) {
             setPickError(OFF_NETWORK_MESSAGE)
-            setPoint((current) => (current ? [current[0], current[1]] : current))
+            created.setLngLat(point)
             return
           }
-          setPickError(null)
-          setPoint(() => snapped.coord)
+          setEndpoint(target, { kind: 'point', label: pointLabel(snapped), coord: snapped.coord })
         })
         markers[target] = marker
       }
       marker.setLngLat(point)
     }
 
-    sync('start', start, setStart)
-    sync('finish', finish, setFinish)
-  }, [start, finish, mapReady])
+    // Drop and re-create markers so a drag handler never holds an old point.
+    for (const target of ['start', 'finish'] as const) {
+      markersRef.current[target]?.remove()
+      markersRef.current[target] = null
+    }
+    // Your own start is the blue dot until there's a route to mark it on.
+    sync('start', from?.kind === 'point' || route ? start : null)
+    sync('finish', finish)
+    // setEndpoint only uses setters and refs.
+  }, [start, finish, from?.kind, route, mapReady])
 
   useEffect(() => {
     const map = mapRef.current
@@ -992,82 +1098,105 @@ function App() {
         (box, coord) => box.extend(coord),
         new LngLatBounds(route.coords[0], route.coords[0]),
       )
+      // Showing the whole route stops the map following your position.
+      setFollowing(false)
       map.fitBounds(bounds, { padding: clearOfPanel(), maxZoom: 15 })
     }
     fittedRouteKey.current = key
   }, [route, start, finish, mapReady])
 
-  // Draw your position, and keep it in view while following.
+  // Draw your position, and keep it in view while following. Off the canal the
+  // raw fix is followed instead, unless it's nowhere near the network.
+  const [viewLon, viewLat] = myCoord ?? (rawCoord && isNearNetwork(rawCoord) ? rawCoord : [])
   useEffect(() => {
     const map = mapRef.current
     if (!map || !mapReady) return
     ;(map.getSource('my-position') as GeoJSONSource | undefined)?.setData(
       positionFeatures(position.state),
     )
-    if (following && myCoord) {
+    if (following && viewLon !== undefined && viewLat !== undefined) {
       const zoom = zoomToPosition.current ? Math.max(map.getZoom(), 15) : map.getZoom()
       zoomToPosition.current = false
-      map.easeTo({ center: myCoord, zoom, padding: clearOfPanel(), duration: 400 })
+      map.easeTo({ center: [viewLon, viewLat], zoom, padding: clearOfPanel(), duration: 400 })
     }
     // clearOfPanel only reads refs, so it isn't a dependency.
-  }, [position.state, myCoord, following, mapReady])
+  }, [position.state, viewLon, viewLat, following, mapReady])
 
   useEffect(() => {
-    if (!picking) return
+    if (!picking && !layersOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        pickingRef.current = null
-        setPicking(null)
-      }
+      if (event.key !== 'Escape') return
+      pickingRef.current = null
+      setPicking(null)
+      setLayersOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [picking])
+  }, [picking, layersOpen])
 
-  const togglePosition = () => {
-    if (position.active) {
+  // Close the layers menu when you click or tap anywhere else.
+  useEffect(() => {
+    if (!layersOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!layersRef.current?.contains(event.target as Node)) setLayersOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    return () => window.removeEventListener('pointerdown', onPointerDown)
+  }, [layersOpen])
+
+  // The location button: turn location on, then re-centre, then turn it off.
+  const onLocate = () => {
+    zoomToPosition.current = true
+    setAskedForLocation(true)
+    if (!locationOn) {
+      setFollowing(true)
+      position.start()
+    } else if (!following) {
+      setFollowing(true)
+    } else {
       position.stop()
-      return
-    }
-    zoomToPosition.current = true
-    setFollowing(true)
-    position.start()
-  }
-
-  const recentre = () => {
-    zoomToPosition.current = true
-    setFollowing(true)
-  }
-
-  // Plan from where you are: replaces the start, keeping any finish.
-  const startFromMyPosition = () => {
-    if (!myCoord) return
-    setPickError(null)
-    setStart(myCoord)
-    if (!finish) {
-      beginPicking('finish')
-      if (isPhoneWidth()) setPanelOpen(false)
     }
   }
 
-  const clearRoute = () => {
-    beginPicking(null)
-    setStart(null)
-    setFinish(null)
+  // Location was asked for but the browser or device won't give it.
+  const locationBlocked = position.state.status === 'denied' || position.state.status === 'unavailable'
+  const locationOn = position.active && !locationBlocked
+
+  // Choosing "Your location" turns location on if it's off.
+  const chooseEndpoint = (target: PickTarget, endpoint: Endpoint | null) => {
+    if (endpoint?.kind === 'me') {
+      setAskedForLocation(true)
+      if (!position.active) {
+        setFollowing(true)
+        position.start()
+      }
+    }
+    setEndpoint(target, endpoint)
+  }
+  // A blocked location leaves the box empty rather than claiming to use it.
+  const shownEndpoint = (endpoint: Endpoint | null) =>
+    endpoint?.kind === 'me' && locationBlocked ? null : endpoint
+
+  const locateLabel = !locationOn
+    ? 'Show your location'
+    : following
+      ? 'Stop showing your location'
+      : 'Centre on your location'
+
+  const chooseOnMap = (target: PickTarget) => {
+    setPickError(null)
+    beginPicking(target)
+  }
+
+  const swapEnds = () => {
+    setFrom(to)
+    setTo(from)
     setPickError(null)
   }
 
-  const togglePicking = () => {
-    setPickError(null)
-    if (picking) {
-      beginPicking(null)
-      return
-    }
-    setStart(null)
-    setFinish(null)
-    beginPicking('start')
-    // On a phone, get the panel out of the way so you can tap the map.
-    if (isPhoneWidth()) setPanelOpen(false)
+  // Plan from where you are now: replaces the start, keeping the destination.
+  const planFromHere = () => {
+    setEndpoint('start', { kind: 'me' })
   }
 
   useEffect(() => {
@@ -1097,307 +1226,337 @@ function App() {
     map.setLayoutProperty('facilities', 'icon-image', icon)
   }, [showFacilities, mapReady])
 
+  // What the trip card says, most pressing first.
+  const waitingForMe = usesMyLocation && !myTripCoord && Boolean(from && to) && !sameEnds
+  const tripProblem = picking
+    ? null
+    : (pickError ??
+      (sameEnds ? 'Choose a different start or destination.' : null) ??
+      routeResult?.error ??
+      null)
+  const meProblem = waitingForMe ? myLocationProblem(position.state) : null
+  const showPositionStatus =
+    positionMessage &&
+    !meProblem &&
+    // The blue dot already says you're on the canal.
+    position.state.status !== 'tracking' &&
+    (usesMyLocation || askedForLocation)
+  const tripCardVisible = Boolean(
+    picking || tripProblem || meProblem || route || progress || showPositionStatus || position.simulated,
+  )
+
   return (
     <main className="map-shell">
       <div
         className={`map${picking ? ' is-picking' : ''}`}
         ref={mapContainer}
-        aria-label="London canal graph map"
+        aria-label="Canal map"
       />
-      <section
-        className={`map-panel${panelOpen ? '' : ' is-collapsed'}`}
-        aria-label="Graph map controls"
-        ref={panelRef}
-      >
-        <div className="map-panel-heading">
-          <div>
-            <p className="eyebrow">Windlass v1.0</p>
-            <h1>London waterways</h1>
-          </div>
-          <span
-            className={`connection-status ${graph.connected && graph.componentCount === 1 ? 'is-connected' : 'is-disconnected'}`}
-          >
-            {graph.connected && graph.componentCount === 1
-              ? 'Connected'
-              : `${graph.componentCount} components`}
-          </span>
-          <button
-            aria-controls="panel-body"
-            aria-expanded={panelOpen}
-            aria-label={panelOpen ? 'Collapse panel' : 'Expand panel'}
-            className="panel-toggle"
-            onClick={() => setPanelOpen((open) => !open)}
-            type="button"
-          >
-            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
-              <path
-                d="M5 8l5 5 5-5"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
+      <div className="map-overlay">
+        <section aria-label="Plan a trip" className="search-card" ref={searchRef}>
+          <div className="trip-fields">
+            <div aria-hidden="true" className="trip-rail">
+              <span className="rail-start" />
+              <span className="rail-dots" />
+              <svg className="rail-finish" viewBox="0 0 20 20" width="18" height="18">
+                <path d="M10 1.8a6 6 0 0 0-6 6c0 4.3 6 10.4 6 10.4s6-6.1 6-10.4a6 6 0 0 0-6-6zm0 8.3a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z" fill="currentColor" />
+              </svg>
+            </div>
+            <div className="trip-inputs">
+              <PlaceInput
+                label="Start"
+                offerMyLocation
+                onChange={(endpoint) => chooseEndpoint('start', endpoint)}
+                onChooseOnMap={() => chooseOnMap('start')}
+                places={places}
+                placeholder="Choose starting point"
+                value={shownEndpoint(from)}
               />
-            </svg>
-          </button>
-        </div>
-        {!panelOpen && (
-          <div className="panel-collapsed" aria-live="polite">
-            {picking ? (
+              <PlaceInput
+                label="Destination"
+                offerMyLocation
+                onChange={(endpoint) => chooseEndpoint('finish', endpoint)}
+                onChooseOnMap={() => chooseOnMap('finish')}
+                places={places}
+                placeholder="Where to?"
+                value={shownEndpoint(to)}
+              />
+            </div>
+            <button
+              aria-label="Swap start and destination"
+              className="icon-button swap-button"
+              disabled={!from && !to}
+              onClick={swapEnds}
+              title="Swap start and destination"
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
+                <path
+                  d="M7 3.5v12M7 3.5 4 6.5M7 3.5l3 3M13 16.5v-12M13 16.5l-3-3M13 16.5l3-3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.7"
+                />
+              </svg>
+            </button>
+          </div>
+          <fieldset className="pace-chips">
+            <legend>Locks</legend>
+            {LOCK_SPEEDS.map(({ value, label }) => (
+              <label key={value} className={lockSpeed === value ? 'is-selected' : ''}>
+                <input
+                  checked={lockSpeed === value}
+                  name="lock-pace"
+                  onChange={() => setLockSpeed(value)}
+                  type="radio"
+                  value={value}
+                />
+                {label} <small>{LOCK_MINUTES[value]} min</small>
+              </label>
+            ))}
+          </fieldset>
+        </section>
+
+        <section
+          aria-label="Trip"
+          aria-live="polite"
+          className="trip-card"
+          hidden={!tripCardVisible}
+          ref={tripRef}
+        >
+          {picking && (
+            <div className="trip-hint">
               <p>
-                Tap the map to set the <strong>{picking}</strong>.{' '}
-                <button className="text-button" onClick={() => beginPicking(null)} type="button">
-                  Cancel
-                </button>
+                Tap the map to choose {picking === 'start' ? 'the start' : 'your destination'}.
               </p>
-            ) : (
-              route && (
-                <p>
-                  <strong>{formatDuration(route.totalMinutes)}</strong> ·{' '}
+              <button className="text-button" onClick={() => beginPicking(null)} type="button">
+                Cancel
+              </button>
+            </div>
+          )}
+          {picking && pickError && <p className="trip-message is-problem">{pickError}</p>}
+          {tripProblem && (
+            <p className="trip-message is-problem" role="alert">
+              {tripProblem}
+            </p>
+          )}
+          {meProblem && <p className={`trip-message is-${meProblem.tone}`}>{meProblem.text}</p>}
+          {route && (
+            <div className="trip-summary">
+              <p className="trip-time">
+                {formatDuration(route.totalMinutes)}
+                <span>
                   {(route.distanceM / 1000).toFixed(1)} km · {route.locks.length}{' '}
                   {route.locks.length === 1 ? 'lock' : 'locks'}
-                </p>
-              )
-            )}
-            {pickError && <p className="is-problem">{pickError}</p>}
-            {progress ? (
-              <p>
-                {progress.arrived
-                  ? 'You’ve arrived.'
-                  : `${formatDuration(progress.remainingMinutes)} to go${
-                      progress.nextLock ? ` · next: ${progress.nextLock.name}` : ''
-                    }`}
+                </span>
               </p>
-            ) : (
-              positionMessage && (
-                <p className={positionMessage.tone === 'problem' ? 'is-problem' : undefined}>
-                  {positionMessage.text}
-                </p>
-              )
-            )}
-          </div>
-        )}
-        <div className="panel-body" hidden={!panelOpen} id="panel-body">
-          <p className="map-summary">
-            {graph.edges.length} canal sections · {graph.nodes.length} graph nodes
-          </p>
-          <section className="route-planner" aria-label="Route planner">
-            <div className="route-planner-heading">
-              <h2>Plan a route</h2>
-              {(start || finish) && (
-                <button className="text-button" onClick={clearRoute} type="button">
-                  Clear
+              <p className="trip-detail">
+                {endpointLabel(from)} to {endpointLabel(to)}
+              </p>
+              <p className="trip-detail">
+                Cruising {formatDuration(route.cruiseMinutes)}
+                {route.locks.length > 0 && <> · locks {formatDuration(route.lockMinutes)}</>} · fastest
+                at {lockSpeed} lock working, {DEFAULT_SPEED_KMH} km/h
+              </p>
+              {route.locks.length > 0 && (
+                <details className="trip-locks">
+                  <summary>Locks in order</summary>
+                  <ol>
+                    {route.locks.map((lock, index) => (
+                      <li key={`${index}-${lock.name}`}>{lock.name}</li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </div>
+          )}
+          {progress && route && (
+            <p className="trip-progress">
+              {progress.arrived ? (
+                <strong>You’ve arrived.</strong>
+              ) : (
+                <>
+                  <strong>{formatDuration(progress.remainingMinutes)}</strong> to go ·{' '}
+                  {(progress.remainingM / 1000).toFixed(1)} km · {progress.locksLeft}{' '}
+                  {progress.locksLeft === 1 ? 'lock' : 'locks'} left
+                  {progress.nextLock && (
+                    <span>
+                      {progress.nextLock.inM < 15
+                        ? `At ${progress.nextLock.name}`
+                        : `Next: ${progress.nextLock.name} in ${
+                            progress.nextLock.inM < 1000
+                              ? `${Math.round(progress.nextLock.inM / 10) * 10} m`
+                              : `${(progress.nextLock.inM / 1000).toFixed(1)} km`
+                          }`}
+                    </span>
+                  )}
+                </>
+              )}
+            </p>
+          )}
+          {showPositionStatus && positionMessage && (
+            <p className={`trip-message is-${positionMessage.tone}`} role="status">
+              {positionMessage.text}
+            </p>
+          )}
+          {(position.simulated || (myTripStart && route && !picking)) && (
+            <div className="trip-actions">
+              {position.simulated && <span className="simulated-badge">Simulated GPS</span>}
+              {myTripStart && route && !picking && (
+                <button className="text-button" onClick={planFromHere} type="button">
+                  {from?.kind === 'me' ? 'Re-plan from here' : 'Start from your location'}
                 </button>
               )}
             </div>
-            <fieldset className="lock-pace">
-              <legend>Lock working</legend>
-              {LOCK_SPEEDS.map(({ value, label }) => (
-                <label key={value} className={lockSpeed === value ? 'is-selected' : ''}>
+          )}
+        </section>
+
+        <div className="map-buttons">
+          <div className="layers" ref={layersRef}>
+            <button
+              aria-controls="layers-menu"
+              aria-expanded={layersOpen}
+              aria-label="Map layers"
+              className={`icon-button map-button${layersOpen ? ' is-active' : ''}`}
+              onClick={() => setLayersOpen((open) => !open)}
+              title="Map layers"
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  d="M12 3.5 2.8 8.5 12 13.5l9.2-5zM4.6 12.2 2.8 13.2 12 18.2l9.2-5-1.8-1M4.6 16.6l-1.8 1 9.2 5 9.2-5-1.8-1"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinejoin="round"
+                  strokeWidth="1.7"
+                />
+              </svg>
+            </button>
+            <div className="layers-menu" hidden={!layersOpen} id="layers-menu">
+              <h2>Map details</h2>
+              <div className="map-toggles">
+                <label className="map-toggle-wide">
                   <input
-                    checked={lockSpeed === value}
-                    name="lock-pace"
-                    onChange={() => setLockSpeed(value)}
-                    type="radio"
-                    value={value}
+                    checked={showNodes}
+                    onChange={(event) => setShowNodes(event.target.checked)}
+                    type="checkbox"
                   />
-                  <span>{label}</span>
-                  <small>{LOCK_MINUTES[value]} min/lock</small>
+                  <span className="legend-icons">
+                    <LegendIcon name="lock" />
+                    <LegendIcon name="junction" />
+                    <LegendIcon name="winding" />
+                  </span>
+                  Locks, junctions &amp; winding holes
                 </label>
-              ))}
-            </fieldset>
-            <button
-              className={`plan-button${picking ? ' is-active' : ''}`}
-              onClick={togglePicking}
-              type="button"
-            >
-              {picking ? 'Cancel' : start && finish ? 'Pick new points' : 'Pick start and finish'}
-            </button>
-            {picking && (
-              <p className="route-hint">
-                Click the map to set the <strong>{picking}</strong>. Press Esc to cancel.
-              </p>
-            )}
-            {pickError && (
-              <p className="route-error" role="alert">
-                {pickError}
-              </p>
-            )}
-            {routeResult?.error && (
-              <p className="route-error" role="alert">
-                {routeResult.error}
-              </p>
-            )}
-            {route && (
-              <div className="route-summary" aria-live="polite">
-                <p className="route-total">
-                  {formatDuration(route.totalMinutes)}
-                  <span> fastest at {lockSpeed} lock working</span>
-                </p>
-                <dl className="route-stats">
-                  <div>
-                    <dt>Distance</dt>
-                    <dd>{(route.distanceM / 1000).toFixed(1)} km</dd>
-                  </div>
-                  <div>
-                    <dt>Cruising</dt>
-                    <dd>{formatDuration(route.cruiseMinutes)}</dd>
-                  </div>
-                  <div>
-                    <dt>Locks</dt>
-                    <dd>
-                      {route.locks.length}
-                      {route.locks.length > 0 && <small>{formatDuration(route.lockMinutes)}</small>}
-                    </dd>
-                  </div>
-                </dl>
-                {route.locks.length > 0 && (
-                  <details className="route-locks">
-                    <summary>Locks in order</summary>
-                    <ol>
-                      {route.locks.map((lock, index) => (
-                        <li key={`${index}-${lock.name}`}>{lock.name}</li>
-                      ))}
-                    </ol>
-                  </details>
-                )}
-                <p className="route-note">
-                  Drag the markers to adjust. Cruising at {DEFAULT_SPEED_KMH} km/h (4 mph).
-                </p>
+                <label>
+                  <input
+                    checked={showMarinas}
+                    onChange={(event) => setShowMarinas(event.target.checked)}
+                    type="checkbox"
+                  />
+                  <LegendIcon name="marina" />
+                  Marinas ({marinaFeatures.length})
+                </label>
+                <label>
+                  <input
+                    checked={showBridges}
+                    onChange={(event) => setShowBridges(event.target.checked)}
+                    type="checkbox"
+                  />
+                  <LegendIcon name="bridge" />
+                  Bridges ({graphCounts.bridges})
+                </label>
+                {FACILITY_TOGGLES.map(({ service, label }) => (
+                  <label key={service}>
+                    <input
+                      checked={showFacilities[service]}
+                      onChange={(event) =>
+                        setShowFacilities((shown) => ({ ...shown, [service]: event.target.checked }))
+                      }
+                      type="checkbox"
+                    />
+                    <LegendIcon name={service} />
+                    {label} ({facilityCounts[service]})
+                  </label>
+                ))}
+                <label>
+                  <input
+                    checked={showBoundary}
+                    onChange={(event) => setShowBoundary(event.target.checked)}
+                    type="checkbox"
+                  />
+                  <span className="legend-boundary" />
+                  Area covered
+                </label>
               </div>
-            )}
-          </section>
-          <section className="my-position" aria-label="My position">
-            <div className="route-planner-heading">
-              <h2>My position</h2>
-              {position.simulated && <span className="simulated-badge">Simulated GPS</span>}
+              <button
+                className="text-button"
+                onClick={() => {
+                  setFollowing(false)
+                  setLayersOpen(false)
+                  mapRef.current?.fitBounds(routeBounds, { padding: clearOfPanel() })
+                }}
+                type="button"
+              >
+                Show the whole network
+              </button>
+              <p className="map-help">
+                Tap a symbol or canal for its details. Lock names and numbers and boater facilities
+                come from Canal &amp; River Trust open data; check the Trust's notices before
+                relying on a facility.
+              </p>
+              <p className="map-help">
+                {graph.edges.length} canal sections ·{' '}
+                {graph.connected && graph.componentCount === 1
+                  ? 'one connected network'
+                  : `${graph.componentCount} separate pieces`}
+              </p>
             </div>
-            <button
-              className={`position-button${position.active ? ' is-active' : ''}`}
-              onClick={togglePosition}
-              type="button"
-            >
-              {position.active ? 'Stop showing my position' : 'Show my position'}
-            </button>
-            {positionMessage && (
-              <p className={`position-status is-${positionMessage.tone}`} role="status">
-                {positionMessage.text}
-              </p>
-            )}
-            {progress && (
-              <p className="position-progress">
-                {progress.arrived ? (
-                  <strong>You’ve arrived.</strong>
-                ) : (
-                  <>
-                    <strong>{formatDuration(progress.remainingMinutes)}</strong> to go ·{' '}
-                    {(progress.remainingM / 1000).toFixed(1)} km · {progress.locksLeft}{' '}
-                    {progress.locksLeft === 1 ? 'lock' : 'locks'} left
-                    {progress.nextLock && (
-                      <span>
-                        {progress.nextLock.inM < 15
-                          ? `At ${progress.nextLock.name}`
-                          : `Next: ${progress.nextLock.name} in ${
-                              progress.nextLock.inM < 1000
-                                ? `${Math.round(progress.nextLock.inM / 10) * 10} m`
-                                : `${(progress.nextLock.inM / 1000).toFixed(1)} km`
-                            }`}
-                      </span>
-                    )}
-                  </>
-                )}
-              </p>
-            )}
-            {position.active && (
-              <div className="position-actions">
-                {!following && myCoord && (
-                  <button className="text-button" onClick={recentre} type="button">
-                    Re-centre on me
-                  </button>
-                )}
-                {myCoord && !picking && (
-                  <button className="text-button" onClick={startFromMyPosition} type="button">
-                    {route ? 'Re-plan from here' : 'Start a route from here'}
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
+          </div>
           <button
-            className="fit-route-button"
-            onClick={() => mapRef.current?.fitBounds(routeBounds, { padding: 48 })}
+            aria-label={locateLabel}
+            aria-pressed={locationOn}
+            className={`icon-button map-button locate-button${locationOn ? ' is-on' : ''}${
+              locationOn && following ? ' is-following' : ''
+            }`}
+            onClick={onLocate}
+            title={locateLabel}
             type="button"
           >
-            Show full route
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+              <circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <circle className="locate-dot" cx="12" cy="12" r="3" fill="currentColor" />
+              <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+            </svg>
           </button>
-          <div className="map-toggles">
-            <label>
-              <input
-                checked
-                disabled
-                type="checkbox"
-                aria-label="Show waterways"
-              />
-              <span className="legend-line" />
-              Waterways
-            </label>
-            <label className="map-toggle-wide">
-              <input
-                checked={showNodes}
-                onChange={(event) => setShowNodes(event.target.checked)}
-                type="checkbox"
-              />
-              <span className="legend-icons">
-                <LegendIcon name="lock" />
-                <LegendIcon name="junction" />
-                <LegendIcon name="winding" />
-              </span>
-              Locks, junctions &amp; winding holes
-            </label>
-            <label>
-              <input
-                checked={showBridges}
-                onChange={(event) => setShowBridges(event.target.checked)}
-                type="checkbox"
-              />
-              <LegendIcon name="bridge" />
-              Bridges ({graphCounts.bridges})
-            </label>
-            <label>
-              <input
-                checked={showBoundary}
-                onChange={(event) => setShowBoundary(event.target.checked)}
-                type="checkbox"
-              />
-              <span className="legend-boundary" />
-              Region boundary
-            </label>
-            <label>
-              <input
-                checked={showMarinas}
-                onChange={(event) => setShowMarinas(event.target.checked)}
-                type="checkbox"
-              />
-              <LegendIcon name="marina" />
-              Marinas ({marinaFeatures.length})
-            </label>
-            {FACILITY_TOGGLES.map(({ service, label }) => (
-              <label key={service}>
-                <input
-                  checked={showFacilities[service]}
-                  onChange={(event) =>
-                    setShowFacilities((shown) => ({ ...shown, [service]: event.target.checked }))
-                  }
-                  type="checkbox"
-                />
-                <LegendIcon name={service} />
-                {label} ({facilityCounts[service]})
-              </label>
-            ))}
+          <div className="zoom-buttons">
+            <button
+              aria-label="Zoom in"
+              className="icon-button"
+              onClick={() => mapRef.current?.zoomIn()}
+              title="Zoom in"
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
+                <path d="M10 4v12M4 10h12" stroke="currentColor" strokeLinecap="round" strokeWidth="1.9" />
+              </svg>
+            </button>
+            <button
+              aria-label="Zoom out"
+              className="icon-button"
+              onClick={() => mapRef.current?.zoomOut()}
+              title="Zoom out"
+              type="button"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20">
+                <path d="M4 10h12" stroke="currentColor" strokeLinecap="round" strokeWidth="1.9" />
+              </svg>
+            </button>
           </div>
-          <p className="map-help">Click a symbol or line for its details. Lock names and numbers and boater facilities come from Canal &amp; River Trust open data; check the Trust's notices before relying on a facility.</p>
         </div>
-      </section>
+      </div>
     </main>
   )
 }
