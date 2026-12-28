@@ -30,7 +30,7 @@ screen. Median of three runs:
   before the Google Maps style layout; the planner's button is now the search
   card.
 - **Canals on the map:** the canal network, locks and marinas are drawn and
-  can be clicked.
+  can be clicked. Facilities are now drawn at the same time.
 - **Background map fully drawn:** every OSM background tile has loaded.
 
 #### How it got there
@@ -67,8 +67,9 @@ Tried and not kept:
   the panel to 0.5 s on Fast 4G, but changed how the app loads and how the map
   looks, so it wasn't adopted.
 
-Most of what remains is the single 371 KB JavaScript bundle, which is mostly
-MapLibre, and the OSM background tiles.
+Most of what remains is the single JavaScript bundle, which is mostly MapLibre,
+and the OSM background tiles. The bundle was 371 KB gzipped when these were
+measured and is now 380 KB, after boater facilities and place search were added.
 
 #### How it was measured
 
@@ -85,10 +86,100 @@ gzip, as a host would, and loaded in headless Chrome over the DevTools protocol:
 - Each step was compared with the previous build in the same session.
   Separate sessions vary by about 0.1 s.
 
+## Using the map
+
+The map draws the waterways with symbols for features: a lock chamber turned
+to lie along the canal (labelled with its CRT number and name from zoom 13),
+junctions, winding holes, marinas (an anchor), bridges and boater facilities.
+Each facility site shows a row of icons beside the canal, one for each service:
+water (a drop), Elsan (E), pump-out (P) and rubbish (a bin).
+
+The layers menu shows or hides:
+
+- locks and other features
+- bridges and marinas
+- each facility service; with one turned off, sites that only offer it are
+  hidden and the others drop its icon
+- the area covered (the region boundary)
+
+Click a symbol or line for its details. A lock shows its waterway and CRT asset
+id. A facility lists all its services, including toilets and showers, and its
+CRT asset ids. On touch screens a quick tap on the map acts as a click, because
+MapLibre otherwise swallows it.
+
+### Layout
+
+The layout follows Google Maps:
+
+- **Search card (top left; the top of the screen on a phone):** a start box
+  and a "Where to?" box, a button to swap them, and chips for the lock working
+  pace.
+- **Trip card:** sits under the search card, or as a sheet along the bottom on a
+  phone.
+- **Map buttons (bottom right):**
+  - **Layers** opens the map toggles, a button to show the whole network and
+    the data notes.
+  - **Location** turns your location on. While it's on, it re-centres on you if
+    the map has moved away, and otherwise turns location off.
+  - **Zoom in and out**, hidden on phones, where you pinch instead.
+
+The map doesn't rotate, since there's no compass button to turn it back to
+north.
+
+The app icon is an original narrowboat drawing (`public/favicon.svg`), with PNG
+versions and a web manifest, so **Add to Home Screen** on a phone shows the
+boat and the name Windlass.
+
+### Plan a trip
+
+The app asks for your location when it opens. If you're within about 5 km of
+the network, the map opens on you; otherwise it shows the whole network. The
+start box says **Your location**, so typing a destination is enough to plan a
+trip.
+
+Typing in either box searches places on the canal (`scripts/place-search.mjs`):
+
+- locks, including other names for them, such as Camden Lock for Hampstead
+  Road Lock
+- marinas, boater facilities, named winding holes and named bridges
+- a short list of well-known canal places, such as Little Venice, Bulls Bridge
+  Junction, Camden Town and Limehouse Basin
+
+Every word you type must start a word of the place's name or details, so
+"actons" finds Acton's Lock and "lock 7" finds it too. Matches on the name rank
+above matches that need the details (a lock number or waterway). Bridges are
+matched by name only, so "limehouse" doesn't list every bridge on the
+Limehouse Cut. Search runs on the device, with no geocoding service.
+
+The list also offers **Your location** and **Choose on map**. A point chosen on
+the map, or a dragged marker, snaps to the nearest canal (rejected beyond
+500 m). It's named after the nearest lock, bridge, marina, winding hole or
+area within 300 m, otherwise after its waterway. Esc cancels choosing on the map.
+
+**Your location** as an end:
+
+- It takes your position when the trip is set up. If you're on the bank or at
+  home, it uses the nearest point on a canal within 500 m.
+- The route isn't re-planned on every GPS fix; progress along it is tracked
+  instead.
+- If location is blocked, the start box is left empty. If location is blocked
+  or you're more than 500 m from a canal, the trip card asks you to choose a
+  starting point.
+
+The fastest route is drawn with its locks marked, with a ring at the start and
+a red pin at the destination; drag either to adjust the trip. The trip card
+shows:
+
+- the total time, distance and number of locks
+- the cruising time and lock time
+- the locks in order
+
+Changing the pace recalculates it straight away.
+
 ## Build the OpenStreetMap graph
 
-Fetch the OSM snapshot and the Canal & River Trust lock data for the region
-polygon, then build and check the graph:
+Fetch the OSM snapshot and the Canal & River Trust lock and facility data for
+the region polygon, then build and check the graph:
 
 ```sh
 npm run osm:fetch
@@ -145,108 +236,20 @@ services. The current data gives 16 sites from 29 CRT assets.
 `graph` also writes `data/graph/graph.compact.json`, which is what the map
 loads (`graph.json` stays as the full output for inspection). It keeps only
 what routing and display need: node types and coordinates, edge lengths, lock
-flags and names, bridges, marinas, facility sites and the two anchors. OSM ids and tags are
-dropped. Nodes and edges are flat integer arrays referred to by index,
-coordinates are rounded to 1e-5 degrees (about 1 m) and delta-encoded, lengths
+flags and names, bridges, marinas, facility sites and the two anchors. OSM ids
+and tags are dropped. Nodes and edges are flat integer arrays referred to by
+index, coordinates are rounded to 1e-5 degrees (about 1 m) and delta-encoded, lengths
 are stored in decimetres, and edge lines are simplified with Douglas–Peucker to
 2 m. The format is described in `scripts/graph-codec.mjs`. Travel times are not
 stored, because they depend on the lock pace and speed chosen in the planner;
 routing derives them from each edge's surveyed length and lock flag, so routes
-match the full graph. This cuts the shipped graph from 31.5 KB to 8.5 KB
-gzipped. A binary version was tried and saved under 1 KB more, so it was not
-adopted.
+match the full graph. This cut the shipped graph from 31.5 KB to 8.5 KB
+gzipped; with the facility sites it is now 9.0 KB (`graph.json` is 33 KB). A
+binary version was tried and saved under 1 KB more, so it was not adopted.
 
 It also reports the number of graph components; more than one means there are
 disconnected mapped sections to inspect. If the endpoint check fails, it reports
 missing anchors or the closest vertices across the gap.
-
-The map draws the waterways with symbols for features: a lock chamber turned
-to lie along the canal (labelled with its CRT number and name from zoom 13),
-junctions, winding holes, marinas (an anchor), bridges and boater facilities.
-Each facility site shows a row of icons beside the canal, one for each service:
-water (a drop), Elsan (E), pump-out (P) and rubbish (a bin). Toggles show or
-hide locks and other features, bridges, marinas, the region boundary and each
-facility service; with a service turned off, sites that only offer that service
-are hidden and the others drop its icon. A facility's details list all its
-services, including toilets and showers, and its CRT asset ids. Click a symbol
-or line for its details; a lock shows its waterway and CRT asset id. On touch
-screens a quick tap on the map acts as a click, because MapLibre otherwise
-swallows it.
-
-The layout follows Google Maps:
-
-- **Search card (top left; the top of the screen on a phone):** a start box
-  and a "Where to?" box, a button to swap them, and chips for the lock working
-  pace.
-- **Trip card:** sits under the search card, or as a sheet along the bottom on a
-  phone.
-- **Map buttons (bottom right):**
-  - **Layers** opens the map toggles, a button to show the whole network and
-    the data notes.
-  - **Location** turns your location on, re-centres on you, then turns it off.
-  - **Zoom in and out**, hidden on phones, where you pinch instead.
-
-The map doesn't rotate, since there's no compass button to turn it back to
-north.
-
-The app icon is an original narrowboat drawing (`public/favicon.svg`), with PNG
-versions and a web manifest, so **Add to Home Screen** on a phone shows the
-boat and the name Windlass.
-
-### Plan a trip
-
-The app asks for your location when it opens. If you're within about 5 km of
-the network, the map opens on you; otherwise it shows the whole network. The
-start box says **Your location**, so typing a destination is enough to plan a
-trip.
-
-Typing in either box searches places on the canal (`scripts/place-search.mjs`):
-
-- locks, including other names for them, such as Camden Lock for Hampstead
-  Road Lock
-- marinas, boater facilities, named winding holes and named bridges
-- a short list of well-known canal places, such as Little Venice, Bulls Bridge
-  Junction, Camden Town and Limehouse Basin
-
-Every word you type must start a word of the place's name, so "actons" finds
-Acton's Lock. Names count for more than details such as a lock number or
-waterway. Bridges are matched by name only. Search runs on the device, with no
-geocoding service.
-
-The list also offers **Your location** and **Choose on map**. A point chosen on
-the map, or a dragged marker, snaps to the nearest canal (rejected beyond
-500 m). It's named after the nearest lock, bridge, marina or area within 300 m,
-otherwise after its waterway. Esc cancels choosing on the map.
-
-**Your location** as an end:
-
-- It takes your position when the trip is set up. If you're on the bank or at
-  home, it uses the nearest point on a canal within 500 m.
-- Your position isn't re-planned on every GPS fix; progress along the route
-  is tracked instead.
-- If location is blocked or you're too far from a canal, the start box is left
-  empty and the trip card asks you to choose a starting point.
-
-The fastest route is drawn with its locks marked. The trip card shows:
-
-- the total time, distance and number of locks
-- the cruising time and lock time
-- the locks in order
-
-Changing the pace recalculates it straight away.
-
-**Data licences** (details in [`data/LICENSE.md`](data/LICENSE.md)):
-
-- **OpenStreetMap:** waterways, bridges, marinas and the background map tiles
-  are © OpenStreetMap contributors, under the
-  [Open Database License (ODbL)](https://www.openstreetmap.org/copyright). The
-  graph files built from them are offered under the ODbL too.
-- **Canal & River Trust:** lock and facility data is © Canal & River Trust copyright and
-  database rights reserved, and © Crown copyright and database rights, Ordnance
-  Survey 100022432. It contains public sector information licensed under the
-  [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
-
-The map's attribution line credits both.
 
 ## Routing
 
@@ -290,17 +293,21 @@ Location starts when the app opens; the location button turns it off and on.
 The browser asks for permission the first time. Your position stays on your
 device and isn't stored or sent anywhere.
 
-- The blue dot is snapped onto the canal. Away from the canal it's grey, at the
-  raw fix. A faint circle shows the raw GPS fix and its reported accuracy.
+- The blue dot is snapped onto the canal. Away from the canal it turns grey:
+  at your last spot on the canal, or at the raw fix if you haven't been on it
+  yet. A faint circle shows the raw GPS fix and its reported accuracy.
+- When there's no trip, being on the canal needs no message: the blue dot says
+  it.
 - The map follows you until you pan it or a route is shown; the location
   button follows again.
 - With a route planned, the trip card shows the time and distance left, the
   locks left and the next lock. **Re-plan from here** (or **Start from your
   location**) plans from where you are now.
 - The trip card says when it's finding you, when GPS is weak, when you're away
-  from the canal or route, and when location is blocked or unavailable. Until
-  you ask for your location or plan a trip that uses it, a blocked location
-  isn't mentioned.
+  from the canal or route, and when location is blocked or unavailable. These
+  messages only appear while the trip starts or ends at your location, or after
+  you've pressed the location button or chosen **Your location**. With your own
+  start and destination, a blocked location doesn't clutter the trip card.
 
 Location only works on a secure page: `https://`, or `localhost` while
 developing.
@@ -327,10 +334,12 @@ developing.
 ### Simulated GPS
 
 Add `?simulate` to the URL to replay a boat instead of using the device's GPS:
-`?simulate` runs at 30× real time, `?simulate=60` at 60×. The boat travels the
-planned route, or Packet Boat Marina to Pickett's Lock if none is planned. It
-cruises at 6.4 km/h, waits the lock time at each lock, and has realistic GPS
-noise with an occasional glitch.
+`?simulate` runs at 30× real time, `?simulate=60` at 60×. Until a route is
+planned, the boat travels Packet Boat Marina to Pickett's Lock, so **Your
+location** starts at Packet Boat Marina. Planning a route (or changing the pace)
+restarts the boat at the start of the new route; clearing the route leaves it
+on the one it's on. It cruises at 6.4 km/h, waits the lock time at each lock,
+and has realistic GPS noise with an occasional glitch.
 
 The tests run the same simulation over the whole Packet Boat Marina to
 Pickett's Lock route, with and without a planned route, at every lock pace and
@@ -348,9 +357,27 @@ tests and lint pass. GitHub Pages serves over HTTPS, which location needs.
 `vite.config.ts` sets the `/windlass/` base path for builds and
 `npm run preview`; the dev server stays at `/`.
 
-## Validate the graph code
+## Data licences
+
+Details are in [`data/LICENSE.md`](data/LICENSE.md).
+
+- **OpenStreetMap:** waterways, bridges, marinas and the background map tiles
+  are © OpenStreetMap contributors, under the
+  [Open Database License (ODbL)](https://www.openstreetmap.org/copyright). The
+  graph files built from them are offered under the ODbL too.
+- **Canal & River Trust:** lock and facility data is © Canal & River Trust
+  copyright and database rights reserved, and © Crown copyright and database
+  rights, Ordnance Survey 100022432. It contains public sector information licensed under the
+  [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+The map's attribution line credits both.
+
+## Run the tests
 
 ```sh
 npm test
 npm run lint
 ```
+
+`npm test` runs every `scripts/*.test.mjs`: the graph build, the compact
+format, routing, place search and GPS tracking.
