@@ -10,20 +10,22 @@ const inputPath = resolve(root, 'data/osm/raw.json')
 const outputPath = resolve(root, 'data/graph/graph.json')
 const compactPath = resolve(root, 'data/graph/graph.compact.json')
 const crtLocksPath = resolve(root, 'data/crt/locks.geojson')
+const crtFacilitiesPath = resolve(root, 'data/crt/facilities.geojson')
 
-async function readCrtLocks() {
+async function readOptionalJson(path) {
   try {
-    await access(crtLocksPath)
+    await access(path)
   } catch {
     return null
   }
-  return JSON.parse(await readFile(crtLocksPath, 'utf8'))
+  return JSON.parse(await readFile(path, 'utf8'))
 }
 
 async function main() {
   const raw = JSON.parse(await readFile(inputPath, 'utf8'))
-  const crtLocks = await readCrtLocks()
-  const { graph, summary } = buildGraph(raw, { crtLocks })
+  const crtLocks = await readOptionalJson(crtLocksPath)
+  const crtFacilities = await readOptionalJson(crtFacilitiesPath)
+  const { graph, summary } = buildGraph(raw, { crtLocks, crtFacilities })
 
   await mkdir(dirname(outputPath), { recursive: true })
   await writeFile(
@@ -60,6 +62,12 @@ async function main() {
       `(lines simplified to ${SIMPLIFY_TOLERANCE_M} m) -> data/graph/graph.compact.json`,
   )
   console.log(`Marinas beside the route: ${graph.marinas.length}`)
+  console.log(
+    crtFacilities
+      ? `Boater facility sites beside the route: ${graph.facilities.length} ` +
+          `(${graph.facilities.reduce((count, site) => count + site.crtIds.length, 0)} CRT assets)`
+      : 'Boater facilities: skipped (run npm run crt:fetch first)',
+  )
   if (summary.droppedEdges.length > 0) {
     console.log(
       `Dropped ${summary.droppedEdges.length} edges cut off from the route: ` +

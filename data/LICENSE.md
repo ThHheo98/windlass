@@ -6,8 +6,8 @@ The files in `data/` come from two sources with different licences.
 
 - `osm/raw.json`: an OpenStreetMap snapshot downloaded through the Overpass API.
 - `graph/graph.json` and `graph/graph.compact.json`: the canal graph built from
-  that snapshot. They also include lock names, numbers and asset ids taken from
-  the Canal & River Trust data below.
+  that snapshot. They also include lock names, numbers and asset ids, and the
+  boater facilities, taken from the Canal & River Trust data below.
 
 © OpenStreetMap contributors. These files are made available under the
 [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
@@ -19,6 +19,8 @@ under the same licence. See <https://www.openstreetmap.org/copyright>.
 - `crt/locks.geojson`: lock assets from the Canal & River Trust open data portal
   (`Canal_And_River_Trust_Locks_View`,
   <https://data-canalrivertrust.opendata.arcgis.com>).
+- `crt/facilities.geojson`: boater facilities from the same portal
+  (`Customer_Service_Facilities_View_Public`).
 
 © Canal & River Trust copyright and database rights reserved. © Crown copyright
 and database rights, Ordnance Survey 100022432.

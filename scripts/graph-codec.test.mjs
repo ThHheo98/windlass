@@ -59,6 +59,16 @@ function smallGraph() {
       },
     ],
     marinas: [{ id: 'way/9', name: 'Test Marina', lon: -0.09951, lat: 51.50011 }],
+    facilities: [
+      {
+        id: 'TC-001-002,TC-001-003',
+        name: 'Sanitary Station, Test',
+        lon: -0.09902,
+        lat: 51.50008,
+        services: ['water', 'pumpout', 'shower'],
+        crtIds: ['TC-001-002', 'TC-001-003'],
+      },
+    ],
     anchors: {
       start: { feature: 'Start Place', vertexId: 'n1' },
       finish: { feature: 'Finish Place', vertexId: 'n3' },
@@ -95,6 +105,16 @@ test('encodeGraph and decodeGraph round trip what routing and display need', () 
   assert.equal(lock.lockNumber, '7')
   assert.equal(lock.crtId, 'TC-001-001')
   assert.deepEqual(graph.marinas, [{ id: 0, name: 'Test Marina', lon: -0.09951, lat: 51.50011 }])
+  assert.deepEqual(graph.facilities, [
+    {
+      id: 0,
+      name: 'Sanitary Station, Test',
+      lon: -0.09902,
+      lat: 51.50008,
+      services: ['water', 'pumpout', 'shower'],
+      crtIds: ['TC-001-002', 'TC-001-003'],
+    },
+  ])
   assert.deepEqual(graph.anchors, {
     start: { vertexId: 0, feature: 'Start Place' },
     finish: { vertexId: 2, feature: 'Finish Place' },

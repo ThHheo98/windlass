@@ -11434,5 +11434,239 @@
       "lon": -0.024513885714285717,
       "lat": 51.51520968571429
     }
+  ],
+  "facilities": [
+    {
+      "id": "GU-204-005,GU-204-010,GU-206-004",
+      "name": "Sanitary Station, Cowley",
+      "lon": -0.485648670571084,
+      "lat": 51.529472269782,
+      "services": [
+        "water",
+        "elsan",
+        "rubbish"
+      ],
+      "crtIds": [
+        "GU-204-005",
+        "GU-204-010",
+        "GU-206-004"
+      ]
+    },
+    {
+      "id": "GU-212-022",
+      "name": "Water Point, Grand Union Canal",
+      "lon": -0.406137041158481,
+      "lat": 51.4994451525841,
+      "services": [
+        "water",
+        "rubbish"
+      ],
+      "crtIds": [
+        "GU-212-022"
+      ]
+    },
+    {
+      "id": "GP-008-011",
+      "name": "Water Point, Bridge 15, Black Horse Br",
+      "lon": -0.344576106114301,
+      "lat": 51.5478525324113,
+      "services": [
+        "water",
+        "rubbish"
+      ],
+      "crtIds": [
+        "GP-008-011"
+      ]
+    },
+    {
+      "id": "GP-012-024,GP-012-025",
+      "name": "Atlip Road Pump Out",
+      "lon": -0.296501120558388,
+      "lat": 51.5390626177591,
+      "services": [
+        "elsan",
+        "pumpout"
+      ],
+      "crtIds": [
+        "GP-012-024",
+        "GP-012-025"
+      ]
+    },
+    {
+      "id": "GP-021-008,GP-021-009,GP-021-013",
+      "name": "Sanitary Station, Little Venice",
+      "lon": -0.184541489231848,
+      "lat": 51.5213322996118,
+      "services": [
+        "water",
+        "elsan",
+        "pumpout",
+        "rubbish",
+        "toilet"
+      ],
+      "crtIds": [
+        "GP-021-008",
+        "GP-021-009",
+        "GP-021-013"
+      ]
+    },
+    {
+      "id": "GP-022-003",
+      "name": "Water Point, Paddington",
+      "lon": -0.179856822244781,
+      "lat": 51.519883830395,
+      "services": [
+        "water",
+        "rubbish"
+      ],
+      "crtIds": [
+        "GP-022-003"
+      ]
+    },
+    {
+      "id": "RE-006-007",
+      "name": "Rubbish Point, St Pancras Carpark",
+      "lon": -0.128393418391059,
+      "lat": 51.5358005100927,
+      "services": [
+        "rubbish"
+      ],
+      "crtIds": [
+        "RE-006-007"
+      ]
+    },
+    {
+      "id": "RE-008-007,RE-008-070",
+      "name": "Water Point, City Road Lock",
+      "lon": -0.0999657641052771,
+      "lat": 51.5328525082453,
+      "services": [
+        "water",
+        "rubbish"
+      ],
+      "crtIds": [
+        "RE-008-007",
+        "RE-008-070"
+      ]
+    },
+    {
+      "id": "RE-010-026,RE-010-027",
+      "name": "Elsan, Lock 7 Acton's Lock",
+      "lon": -0.0639061789624873,
+      "lat": 51.5355354868951,
+      "services": [
+        "elsan",
+        "pumpout"
+      ],
+      "crtIds": [
+        "RE-010-026",
+        "RE-010-027"
+      ]
+    },
+    {
+      "id": "LN-011-004,LN-011-014,LN-011-015",
+      "name": "Sanitary Station, Stonebridge Lock",
+      "lon": -0.050205148674704,
+      "lat": 51.5976989619851,
+      "services": [
+        "water",
+        "elsan",
+        "pumpout",
+        "rubbish",
+        "toilet",
+        "shower"
+      ],
+      "crtIds": [
+        "LN-011-004",
+        "LN-011-014",
+        "LN-011-015"
+      ]
+    },
+    {
+      "id": "RE-012-005,RE-012-025",
+      "name": "Sanitary Station, Old Ford",
+      "lon": -0.045476966030978,
+      "lat": 51.5325319813238,
+      "services": [
+        "water",
+        "elsan",
+        "rubbish",
+        "toilet"
+      ],
+      "crtIds": [
+        "RE-012-005",
+        "RE-012-025"
+      ]
+    },
+    {
+      "id": "RE-013-026,RE-013-030",
+      "name": "Water Point, Mile End",
+      "lon": -0.040097920031769,
+      "lat": 51.5278560805234,
+      "services": [
+        "water",
+        "rubbish"
+      ],
+      "crtIds": [
+        "RE-013-026",
+        "RE-013-030"
+      ]
+    },
+    {
+      "id": "LB-001-030",
+      "name": "Rubbish Disposal, Lock 1, Limehouse",
+      "lon": -0.036570951657918,
+      "lat": 51.5099826065696,
+      "services": [
+        "rubbish"
+      ],
+      "crtIds": [
+        "LB-001-030"
+      ]
+    },
+    {
+      "id": "LN-014-009",
+      "name": "Water Point, Lock 15, Picketts Lock",
+      "lon": -0.0325196023397765,
+      "lat": 51.6260268589466,
+      "services": [
+        "water",
+        "rubbish"
+      ],
+      "crtIds": [
+        "LN-014-009"
+      ]
+    },
+    {
+      "id": "LN-004-016,LN-004-017",
+      "name": "Water Point, East Wick",
+      "lon": -0.026013775262912,
+      "lat": 51.5478176793724,
+      "services": [
+        "water",
+        "pumpout",
+        "rubbish"
+      ],
+      "crtIds": [
+        "LN-004-016",
+        "LN-004-017"
+      ]
+    },
+    {
+      "id": "LN-003-007,LN-003-031",
+      "name": "Sanitary Station, Old Ford Lock",
+      "lon": -0.0206535213423443,
+      "lat": 51.5380602936079,
+      "services": [
+        "water",
+        "elsan",
+        "rubbish",
+        "toilet"
+      ],
+      "crtIds": [
+        "LN-003-007",
+        "LN-003-031"
+      ]
+    }
   ]
 }

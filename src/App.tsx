@@ -6,11 +6,12 @@ import {
   NavigationControl,
   Popup,
   setWorkerUrl,
+  type ExpressionSpecification,
   type GeoJSONSource,
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import graphJson from '../data/graph/graph.compact.json?raw'
-import { decodeGraph, type DecodedGraph } from '../scripts/graph-codec.mjs'
+import { decodeGraph, type DecodedGraph, type FacilityService } from '../scripts/graph-codec.mjs'
 import regionBoundary from '../data/region/london-mvp.geojson?raw'
 import {
   DEFAULT_SPEED_KMH,
@@ -23,7 +24,7 @@ import {
   type LonLat,
   type Route,
 } from '../scripts/route-lib.mjs'
-import { addMapIcons, iconSize, iconUrl, type IconName } from './mapIcons'
+import { FACILITY_ICONS, addMapIcons, iconSize, iconUrl, type IconName } from './mapIcons'
 import { useMyPosition, type PositionState } from './useMyPosition'
 import './App.css'
 
@@ -277,7 +278,65 @@ const marinaFeatures = (graph.marinas ?? []).map((marina) => ({
   geometry: { type: 'Point' as const, coordinates: [marina.lon, marina.lat] },
 }))
 
+// The services that can be shown on the map, in icon order. Toilets and
+// showers only appear in a site's details.
+type MapFacility = (typeof FACILITY_ICONS)[number][0]
+const FACILITY_TOGGLES: { service: MapFacility; label: string }[] = [
+  { service: 'water', label: 'Water points' },
+  { service: 'elsan', label: 'Elsan points' },
+  { service: 'pumpout', label: 'Pump-outs' },
+  { service: 'rubbish', label: 'Rubbish' },
+]
+const FACILITY_LABELS: Record<FacilityService, string> = {
+  water: 'Water',
+  elsan: 'Elsan',
+  pumpout: 'Pump-out',
+  rubbish: 'Rubbish',
+  toilet: 'Toilets',
+  shower: 'Showers',
+}
+
+const facilityFeatures = (graph.facilities ?? []).map((site) => ({
+  type: 'Feature' as const,
+  properties: {
+    id: site.id,
+    name: site.name,
+    services: site.services.map((service) => FACILITY_LABELS[service]).join(' · '),
+    crtIds: site.crtIds.join(', '),
+    ...Object.fromEntries(
+      FACILITY_TOGGLES.map(({ service }) => [service, site.services.includes(service)]),
+    ),
+  },
+  geometry: { type: 'Point' as const, coordinates: [site.lon, site.lat] },
+}))
+
+const facilityCounts = Object.fromEntries(
+  FACILITY_TOGGLES.map(({ service }) => [
+    service,
+    (graph.facilities ?? []).filter((site) => site.services.includes(service)).length,
+  ]),
+) as Record<MapFacility, number>
+
+/** Show sites with any shown service, drawn with an icon for each shown service. */
+function facilityStyle(shown: Record<MapFacility, boolean>): {
+  filter: ExpressionSpecification
+  icon: ExpressionSpecification
+} {
+  const has = (service: MapFacility): ExpressionSpecification => ['==', ['get', service], true]
+  return {
+    filter: ['any', ...FACILITY_ICONS.filter(([service]) => shown[service]).map(([service]) => has(service))],
+    icon: [
+      'concat',
+      'icon-facility-',
+      ...FACILITY_ICONS.map(([service, key]): ExpressionSpecification | string =>
+        shown[service] ? ['case', has(service), key, ''] : '',
+      ),
+    ],
+  }
+}
+
 const CLICKABLE_LAYERS = [
+  'facilities',
   'graph-locks',
   'marinas',
   'graph-nodes',
@@ -304,6 +363,18 @@ function describeFeature(
       }
     case 'marinas':
       return { title: text('name'), details: 'Marina' }
+    case 'facilities':
+      return {
+        title: text('name'),
+        details: [
+          text('services'),
+          text('crtIds')
+            ? `CRT asset${text('crtIds').includes(',') ? 's' : ''} ${text('crtIds')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      }
     case 'graph-nodes':
       return {
         title: `${text('type') === 'winding' ? 'Winding hole' : 'Junction'}: ${text('name') || text('id')}`,
@@ -394,6 +465,12 @@ function App() {
   const [showBridges, setShowBridges] = useState(false)
   const [showBoundary, setShowBoundary] = useState(true)
   const [showMarinas, setShowMarinas] = useState(true)
+  const [showFacilities, setShowFacilities] = useState<Record<MapFacility, boolean>>({
+    water: true,
+    elsan: true,
+    pumpout: true,
+    rubbish: true,
+  })
   const [mapReady, setMapReady] = useState(false)
   // Phones start with the panel collapsed so the map is visible.
   const [panelOpen, setPanelOpen] = useState(() => !isPhoneWidth())
@@ -477,10 +554,10 @@ function App() {
             type: 'raster',
             tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            // OSM data is ODbL; CRT lock data is Open Government Licence v3.0.
+            // OSM data is ODbL; CRT lock and facility data is Open Government Licence v3.0.
             attribution:
               '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · ' +
-              'Lock data &copy; Canal &amp; River Trust, &copy; Crown copyright and database rights, Ordnance Survey 100022432. ' +
+              'Lock and facility data &copy; Canal &amp; River Trust, &copy; Crown copyright and database rights, Ordnance Survey 100022432. ' +
               'Contains public sector information licensed under the ' +
               '<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>',
           },
@@ -659,6 +736,21 @@ function App() {
           'text-color': '#123d73',
           'text-halo-color': '#fff',
           'text-halo-width': 1.5,
+        },
+      })
+
+      map.addSource('facilities', { type: 'geojson', data: featureCollection(facilityFeatures) })
+      map.addLayer({
+        id: 'facilities',
+        type: 'symbol',
+        source: 'facilities',
+        layout: {
+          'icon-image': 'icon-facility-w',
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.75, 14, 1.1],
+          'icon-allow-overlap': true,
+          // Beside the canal rather than on it, clear of lock symbols.
+          'icon-anchor': 'left',
+          'icon-offset': [6, 0],
         },
       })
 
@@ -997,6 +1089,14 @@ function App() {
     }
   }, [showNodes, showBridges, showMarinas, showBoundary, mapReady])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady || !map.getLayer('facilities')) return
+    const { filter, icon } = facilityStyle(showFacilities)
+    map.setFilter('facilities', filter)
+    map.setLayoutProperty('facilities', 'icon-image', icon)
+  }, [showFacilities, mapReady])
+
   return (
     <main className="map-shell">
       <div
@@ -1281,8 +1381,21 @@ function App() {
               <LegendIcon name="marina" />
               Marinas ({marinaFeatures.length})
             </label>
+            {FACILITY_TOGGLES.map(({ service, label }) => (
+              <label key={service}>
+                <input
+                  checked={showFacilities[service]}
+                  onChange={(event) =>
+                    setShowFacilities((shown) => ({ ...shown, [service]: event.target.checked }))
+                  }
+                  type="checkbox"
+                />
+                <LegendIcon name={service} />
+                {label} ({facilityCounts[service]})
+              </label>
+            ))}
           </div>
-          <p className="map-help">Click a symbol or line for its details. Lock names and numbers come from Canal &amp; River Trust open data.</p>
+          <p className="map-help">Click a symbol or line for its details. Lock names and numbers and boater facilities come from Canal &amp; River Trust open data; check the Trust's notices before relying on a facility.</p>
         </div>
       </section>
     </main>
