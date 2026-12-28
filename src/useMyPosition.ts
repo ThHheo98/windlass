@@ -15,9 +15,9 @@ export type PositionState =
   | TrackResult
 
 /**
- * `?simulate` replays a boat along the planned route (or the fallback route)
- * instead of using the device's GPS. `?simulate=60` runs it 60x faster than
- * real time; the default is 30x.
+ * `?simulate` replays a boat along the planned route (or the fallback route
+ * until one is planned) instead of using the device's GPS. `?simulate=60` runs
+ * it 60x faster than real time; the default is 30x.
  */
 export function simulationSpeed(): number | null {
   const value = new URLSearchParams(window.location.search).get('simulate')
@@ -48,9 +48,7 @@ export function useMyPosition({
   fallbackRoute: Route | null
   lockSpeed: LockSpeed
 }) {
-  const [session, setSession] = useState<{ id: number; replay: Route | null; pace: LockSpeed } | null>(
-    null,
-  )
+  const [session, setSession] = useState<{ id: number } | null>(null)
   const [latest, setLatest] = useState<{ session: number; value: PositionState } | null>(null)
   const speedup = useMemo(() => simulationSpeed(), [])
 
@@ -62,16 +60,25 @@ export function useMyPosition({
     trackerRef.current = tracker
   }, [tracker])
 
-  const blocked = session ? unavailableReason(speedup !== null, session.replay) : null
+  // The simulation replays the latest planned route, restarting the boat at its
+  // start whenever a new one is planned (including at a new pace). Location
+  // starts when the app opens, before any route, so the route can't be fixed
+  // at that moment. Clearing the route keeps the boat where it is.
+  const [plannedReplay, setPlannedReplay] = useState<Route | null>(null)
+  if (speedup !== null && route && route !== plannedReplay) setPlannedReplay(route)
+  // Null with real GPS, so changing the pace doesn't restart watchPosition.
+  const replay = speedup !== null ? (plannedReplay ?? fallbackRoute) : null
+
+  const blocked = session ? unavailableReason(speedup !== null, replay) : null
 
   useEffect(() => {
     if (!session || blocked) return
     const report = (value: PositionState) => setLatest({ session: session.id, value })
     const onFix = (fix: Fix) => report(trackerRef.current.update(fix))
 
-    if (speedup !== null && session.replay) {
-      const fixes = simulateRoute(session.replay, {
-        lockSpeed: session.pace,
+    if (speedup !== null && replay) {
+      const fixes = simulateRoute(replay, {
+        lockSpeed: replay.lockSpeed,
         noiseM: 6,
         glitchEvery: 97,
       })
@@ -110,7 +117,7 @@ export function useMyPosition({
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 30_000 },
     )
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [session, blocked, speedup])
+  }, [session, blocked, speedup, replay])
 
   let state: PositionState = { status: 'off' }
   if (session && blocked) state = { status: 'unavailable', reason: blocked }
@@ -120,13 +127,7 @@ export function useMyPosition({
     state,
     active: session !== null,
     simulated: speedup !== null,
-    // The simulation replays the route and pace at the moment it starts.
-    start: () =>
-      setSession((current) => ({
-        id: (current?.id ?? 0) + 1,
-        replay: route ?? fallbackRoute,
-        pace: lockSpeed,
-      })),
+    start: () => setSession((current) => ({ id: (current?.id ?? 0) + 1 })),
     stop: () => setSession(null),
   }
 }
