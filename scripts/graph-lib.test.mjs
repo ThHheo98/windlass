@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildGraph, haversineM, parseCrtLockName } from './graph-lib.mjs'
+import { buildGraph, collectFacilities, haversineM, parseCrtLockName } from './graph-lib.mjs'
 
 function makeSnapshot() {
   const node = (id, lon, lat, tags = {}) => ({
@@ -326,4 +326,55 @@ test('buildGraph lists named marinas beside the route', () => {
 
   const { graph } = buildGraph(raw)
   assert.deepEqual(graph.marinas.map((marina) => marina.name), ['Canalside Marina'])
+})
+
+test('collectFacilities keeps CRT facilities beside the route and merges co-located assets', () => {
+  const edges = [{ coords: [[0, 51.5], [0.01, 51.5]] }]
+  const facility = (id, description, lon, lat, services) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [lon, lat] },
+    properties: {
+      SAP_FUNC_LOC: id,
+      SAP_DESCRIPTION: description,
+      WATER_POINT: services.includes('water') ? 'Yes' : 'No',
+      ELSAN_POINT: services.includes('elsan') ? 'Yes' : 'No',
+      PUMP_OUT_USER_OPERATED: 'No',
+      PUMP_OUT_STAFF_OPERATED: services.includes('pumpout') ? 'Yes' : 'No',
+      REFUSE_DISPOSAL: services.includes('rubbish') ? 'Yes' : 'No',
+      TOILET: services.includes('toilet') ? 'Yes' : 'No',
+      SHOWER: 'No',
+    },
+  })
+  const facilities = collectFacilities(
+    {
+      features: [
+        facility('A-1', 'Water Point , Canalside', 0.002, 51.5001, ['water', 'rubbish']),
+        // 15 m from A-1: the same site, placed at this, its main asset.
+        facility('A-2', 'Sanitary Station, Canalside', 0.0022, 51.5001, ['elsan', 'pumpout', 'toilet']),
+        facility('B-1', 'Rubbish Disposal, East', 0.008, 51.4999, ['rubbish']),
+        // 100 m east of B-1: a separate site.
+        facility('B-2', 'Water Point, Further East', 0.0094, 51.4999, ['water']),
+        // Well over 100 m from the canal.
+        facility('C-1', 'Water Point, Elsewhere', 0.005, 51.51, ['water']),
+        facility('D-1', 'Lighting only', 0.004, 51.5, []),
+      ],
+    },
+    edges,
+  )
+
+  assert.deepEqual(
+    facilities.map(({ id, name, lon, services, crtIds }) => ({ id, name, lon, services, crtIds })),
+    [
+      {
+        id: 'A-1,A-2',
+        name: 'Sanitary Station, Canalside',
+        lon: 0.0022,
+        services: ['water', 'elsan', 'pumpout', 'rubbish', 'toilet'],
+        crtIds: ['A-1', 'A-2'],
+      },
+      { id: 'B-1', name: 'Rubbish Disposal, East', lon: 0.008, services: ['rubbish'], crtIds: ['B-1'] },
+      { id: 'B-2', name: 'Water Point, Further East', lon: 0.0094, services: ['water'], crtIds: ['B-2'] },
+    ],
+  )
+  assert.equal(collectFacilities(null, edges).length, 0)
 })

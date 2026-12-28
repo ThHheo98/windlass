@@ -14,12 +14,14 @@
 //   locks     [edge, name, number, waterway, crtId] per lock chamber with names
 //   bridges   [edge, atDm, name] per bridge crossing
 //   marinas   [x, y, name] per marina
+//   facilities [x, y, name, services, crtIds] per boater facility site
+//             services = bitmask over FACILITY_SERVICES; crtIds = comma-joined CRT asset ids
 //   anchors   [startNode, startName, finishNode, finishName] (-1 when missing)
 
-import { haversineM } from './graph-lib.mjs'
+import { FACILITY_SERVICES, haversineM } from './graph-lib.mjs'
 
 export const GRAPH_FORMAT = 'windlass-graph'
-export const GRAPH_VERSION = 1
+export const GRAPH_VERSION = 2
 export const NODE_TYPES = ['join', 'end', 'junction', 'lock', 'winding']
 export const SIMPLIFY_TOLERANCE_M = 2
 
@@ -29,6 +31,7 @@ const EDGE_STRIDE = 6
 const LOCK_STRIDE = 5
 const BRIDGE_STRIDE = 3
 const MARINA_STRIDE = 3
+const FACILITY_STRIDE = 5
 const FLAG_LOCK = 1
 
 const toInt = (degrees) => Math.round(degrees * SCALE)
@@ -142,6 +145,16 @@ export function encodeGraph(graph, { toleranceM = SIMPLIFY_TOLERANCE_M } = {}) {
     marinas.push(toInt(marina.lon), toInt(marina.lat), str(marina.name))
   }
 
+  const facilities = []
+  for (const site of graph.facilities ?? []) {
+    const services = site.services.reduce((bits, service) => {
+      const bit = FACILITY_SERVICES.indexOf(service)
+      if (bit === -1) throw new Error(`Unknown facility service ${service}`)
+      return bits | (1 << bit)
+    }, 0)
+    facilities.push(toInt(site.lon), toInt(site.lat), str(site.name), services, str(site.crtIds.join(',')))
+  }
+
   const anchor = (value) =>
     value ? [indexOf(value.vertexId), str(value.feature)] : [-1, -1]
 
@@ -158,6 +171,7 @@ export function encodeGraph(graph, { toleranceM = SIMPLIFY_TOLERANCE_M } = {}) {
     locks,
     bridges,
     marinas,
+    facilities,
     anchors: [...anchor(graph.anchors?.start), ...anchor(graph.anchors?.finish)],
   }
 }
@@ -229,6 +243,19 @@ export function decodeGraph(compact) {
     marinas.push({ id: i / MARINA_STRIDE, name: text(name) ?? '', lon: fromInt(x), lat: fromInt(y) })
   }
 
+  const facilities = []
+  for (let i = 0; i < compact.facilities.length; i += FACILITY_STRIDE) {
+    const [x, y, name, services, crtIds] = compact.facilities.slice(i, i + FACILITY_STRIDE)
+    facilities.push({
+      id: i / FACILITY_STRIDE,
+      name: text(name) ?? '',
+      lon: fromInt(x),
+      lat: fromInt(y),
+      services: FACILITY_SERVICES.filter((_, bit) => (services & (1 << bit)) !== 0),
+      crtIds: text(crtIds)?.split(',') ?? [],
+    })
+  }
+
   const [startNode, startName, finishNode, finishName] = compact.anchors
   const anchor = (node, name) =>
     node >= 0 ? { vertexId: node, feature: text(name) ?? '' } : null
@@ -240,6 +267,7 @@ export function decodeGraph(compact) {
     nodes,
     edges,
     marinas,
+    facilities,
     anchors: { start: anchor(startNode, startName), finish: anchor(finishNode, finishName) },
   }
 }

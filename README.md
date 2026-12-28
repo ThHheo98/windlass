@@ -99,9 +99,13 @@ response to `data/osm/raw.json`. It includes waterway ways, lock and winding
 features, bridge ways, marinas, and the named start and finish landmarks. Set
 `OVERPASS_URL` to use a specific Overpass API endpoint.
 
-`crt:fetch` downloads the locks inside the region's bounding box from the
-[Canal & River Trust open data portal](https://data-canalrivertrust.opendata.arcgis.com)
-(`Canal_And_River_Trust_Locks_View`) and writes them to `data/crt/locks.geojson`.
+`crt:fetch` downloads the locks and boater facilities inside the region's
+bounding box from the
+[Canal & River Trust open data portal](https://data-canalrivertrust.opendata.arcgis.com).
+Locks (`Canal_And_River_Trust_Locks_View`) go to `data/crt/locks.geojson`.
+Facilities (`Customer_Service_Facilities_View_Public`: water points, Elsan
+points, pump-outs, rubbish disposal and sanitary stations, with their toilets
+and showers) go to `data/crt/facilities.geojson`.
 
 `graph` reads that snapshot, keeps named canal and Lee waterway ways that match
 the route in `SCOPE.md`, splits them into typed nodes and edges, measures edge
@@ -128,10 +132,18 @@ CRT lock chamber on the route is missing from the graph. Bow Locks and
 Limehouse Ship Lock are listed as deliberately out of scope. Named OSM marinas
 within 150 m of the route are written to `graph.json` for the map.
 
+When `data/crt/facilities.geojson` is present, `graph` also writes the CRT
+boater facilities within 100 m of the route to `graph.json`. Those further away
+are on waterways outside the scope (the nearest dropped one is 1.7 km off).
+Assets within 75 m of each other, such as a sanitary station and the tap and
+bins at the same moorings, are merged into one site. The site offers all of
+their services and takes the name and position of the asset with the most
+services. The current data gives 16 sites from 29 CRT assets.
+
 `graph` also writes `data/graph/graph.compact.json`, which is what the map
 loads (`graph.json` stays as the full output for inspection). It keeps only
 what routing and display need: node types and coordinates, edge lengths, lock
-flags and names, bridges, marinas and the two anchors. OSM ids and tags are
+flags and names, bridges, marinas, facility sites and the two anchors. OSM ids and tags are
 dropped. Nodes and edges are flat integer arrays referred to by index,
 coordinates are rounded to 1e-5 degrees (about 1 m) and delta-encoded, lengths
 are stored in decimetres, and edge lines are simplified with Douglas–Peucker to
@@ -148,8 +160,13 @@ missing anchors or the closest vertices across the gap.
 
 The map draws the waterways with symbols for features: a lock chamber turned
 to lie along the canal (labelled with its CRT number and name from zoom 13),
-junctions, winding holes, marinas (an anchor) and bridges. Toggles show or hide
-locks and other features, bridges, marinas and the region boundary. Use “Show
+junctions, winding holes, marinas (an anchor), bridges and boater facilities.
+Each facility site shows a row of icons beside the canal, one for each service:
+water (a drop), Elsan (E), pump-out (P) and rubbish (a bin). Toggles show or
+hide locks and other features, bridges, marinas, the region boundary and each
+facility service; with a service turned off, sites that only offer that service
+are hidden and the others drop its icon. A facility's details list all its
+services, including toilets and showers, and its CRT asset ids. Use “Show
 full route” to fit the canal network in view, and click a symbol or line for
 its details; a lock shows its waterway and CRT asset id.
 
@@ -176,7 +193,7 @@ changing the pace recalculates it straight away. Press Esc to cancel picking.
   are © OpenStreetMap contributors, under the
   [Open Database License (ODbL)](https://www.openstreetmap.org/copyright). The
   graph files built from them are offered under the ODbL too.
-- **Canal & River Trust:** lock data is © Canal & River Trust copyright and
+- **Canal & River Trust:** lock and facility data is © Canal & River Trust copyright and
   database rights reserved, and © Crown copyright and database rights, Ordnance
   Survey 100022432. It contains public sector information licensed under the
   [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

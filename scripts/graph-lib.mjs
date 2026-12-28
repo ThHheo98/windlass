@@ -12,6 +12,20 @@ const OUT_OF_SCOPE_CRT_LOCKS = new Map([
   ['LB-001-007', 'Limehouse Ship Lock leads to the tidal Thames'],
 ])
 const MARINA_ROUTE_M = 150
+// CRT boater facilities further than this from the route are on other waterways.
+const FACILITY_ROUTE_M = 100
+// CRT assets this close together are one site: a sanitary station and the tap
+// and bins at the same moorings. Their icons would overlap otherwise.
+const FACILITY_SITE_M = 75
+export const FACILITY_SERVICES = ['water', 'elsan', 'pumpout', 'rubbish', 'toilet', 'shower']
+const FACILITY_FIELDS = {
+  water: ['WATER_POINT'],
+  elsan: ['ELSAN_POINT'],
+  pumpout: ['PUMP_OUT_USER_OPERATED', 'PUMP_OUT_STAFF_OPERATED'],
+  rubbish: ['REFUSE_DISPOSAL'],
+  toilet: ['TOILET'],
+  shower: ['SHOWER'],
+}
 const EARTH_RADIUS_M = 6_371_008.8
 
 export function haversineM([lon1, lat1], [lon2, lat2]) {
@@ -333,7 +347,73 @@ function collectMarinas(elements, edges) {
     .sort((a, b) => a.lon - b.lon)
 }
 
-export function buildGraph(raw, { crtLocks = null } = {}) {
+// CRT descriptions are asset register names: "Water Point , Coppermill Lk".
+function facilityName(description) {
+  return String(description ?? '')
+    .replace(/\s+,/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Boater facilities from CRT open data that lie beside the route. Assets
+ * within FACILITY_SITE_M of each other are merged into one site whose
+ * services are the union of theirs; it is named and placed after the asset
+ * with the most services (usually the sanitary station).
+ */
+export function collectFacilities(crtFacilities, edges) {
+  const assets = (crtFacilities?.features ?? []).flatMap((feature) => {
+    const coordinates = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : null
+    if (!coordinates || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return []
+    const props = feature.properties ?? {}
+    const services = FACILITY_SERVICES.filter((service) =>
+      FACILITY_FIELDS[service].some((field) => props[field] === 'Yes'),
+    )
+    if (services.length === 0) return []
+    if (distanceToEdgesM(coordinates, edges) > FACILITY_ROUTE_M) return []
+    return [
+      {
+        crtId: props.SAP_FUNC_LOC ?? null,
+        name: facilityName(props.SAP_DESCRIPTION),
+        lon: coordinates[0],
+        lat: coordinates[1],
+        services,
+      },
+    ]
+  })
+
+  // Single-link grouping: an asset joins every site it is near.
+  const sites = []
+  for (const asset of assets) {
+    const near = sites.filter((site) =>
+      site.some((other) => haversineM([asset.lon, asset.lat], [other.lon, other.lat]) <= FACILITY_SITE_M),
+    )
+    const merged = [asset, ...near.flat()]
+    for (const site of near) sites.splice(sites.indexOf(site), 1)
+    sites.push(merged)
+  }
+
+  return sites
+    .map((site) => {
+      const members = site.toSorted((a, b) => String(a.crtId).localeCompare(String(b.crtId)))
+      const main = members.reduce((best, asset) =>
+        asset.services.length > best.services.length ? asset : best,
+      )
+      return {
+        id: members.map((asset) => asset.crtId).join(','),
+        name: main.name,
+        lon: main.lon,
+        lat: main.lat,
+        services: FACILITY_SERVICES.filter((service) =>
+          members.some((asset) => asset.services.includes(service)),
+        ),
+        crtIds: members.map((asset) => asset.crtId).filter(Boolean),
+      }
+    })
+    .sort((a, b) => a.lon - b.lon)
+}
+
+export function buildGraph(raw, { crtLocks = null, crtFacilities = null } = {}) {
   if (!Array.isArray(raw.elements)) {
     throw new Error('OSM snapshot must contain an elements array')
   }
@@ -667,6 +747,7 @@ export function buildGraph(raw, { crtLocks = null } = {}) {
       gap,
       offLineWindings,
       marinas: collectMarinas(elements, routeEdges),
+      facilities: collectFacilities(crtFacilities, routeEdges),
     },
     summary: {
       rawWaterwayWays: allWaterways.length,

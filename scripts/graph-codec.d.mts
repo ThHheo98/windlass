@@ -1,5 +1,7 @@
 import type { LonLat } from './route-lib.mjs'
 
+export type FacilityService = 'water' | 'elsan' | 'pumpout' | 'rubbish' | 'toilet' | 'shower'
+
 export type NodeType = 'join' | 'end' | 'junction' | 'lock' | 'winding'
 
 export type CompactGraph = {
@@ -15,6 +17,7 @@ export type CompactGraph = {
   locks: number[]
   bridges: number[]
   marinas: number[]
+  facilities: number[]
   anchors: number[]
 }
 
@@ -38,6 +41,14 @@ export type DecodedGraph = {
     bridges: { atM: number; name?: string }[]
   }[]
   marinas: { id: number; name: string; lon: number; lat: number }[]
+  facilities: {
+    id: number
+    name: string
+    lon: number
+    lat: number
+    services: FacilityService[]
+    crtIds: string[]
+  }[]
   anchors: {
     start: { vertexId: number; feature: string } | null
     finish: { vertexId: number; feature: string } | null

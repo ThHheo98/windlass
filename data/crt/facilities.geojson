@@ -1,0 +1,955 @@
+{
+  "type": "FeatureCollection",
+  "source": "Canal & River Trust open data: Customer_Service_Facilities_View_Public",
+  "attribution": "© Canal & River Trust copyright and database rights reserved. © Crown copyright and database rights, Ordnance Survey 100022432.",
+  "licence": "Contains public sector information licensed under the Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).",
+  "fetchedAt": "2026-12-28T10:26:33.816Z",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.344576106114301,
+          51.5478525324113
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-008-011",
+        "SAP_DESCRIPTION": "Water Point, Bridge 15, Black Horse Br",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.296501120558388,
+          51.5390626177591
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-012-024",
+        "SAP_DESCRIPTION": "Atlip Road Pump Out",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.296472298257719,
+          51.5390621995919
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-012-025",
+        "SAP_DESCRIPTION": "Elsan, Atlip Road",
+        "SAP_OBJECT_TYPE": "61",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.184599470817239,
+          51.5213242041879
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-021-008",
+        "SAP_DESCRIPTION": "Rubbish Disposal nr Br 3C, Westbourne",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.184541489231848,
+          51.5213322996118
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-021-009",
+        "SAP_DESCRIPTION": "Sanitary Station, Little Venice",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "Yes",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.183873715364772,
+          51.5210881539081
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-021-013",
+        "SAP_DESCRIPTION": "Water Point, Little Venice",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.179856822244781,
+          51.519883830395
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GP-022-003",
+        "SAP_DESCRIPTION": "Water Point, Paddington",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.427776277365575,
+          51.6545857381731
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-187-002",
+        "SAP_DESCRIPTION": "Water Point, Cassiobridge",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.466568571054777,
+          51.6347210489476
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-191-008",
+        "SAP_DESCRIPTION": "Batchworth CSF",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "Yes",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.46661068774996,
+          51.6347575661538
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-191-015",
+        "SAP_DESCRIPTION": "Water Point, Batchworth",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.466626344311161,
+          51.6347218016524
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-191-016",
+        "SAP_DESCRIPTION": "Rubbish Disposal, Batchworth",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.498690048068492,
+          51.610677321997
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-195-003",
+        "SAP_DESCRIPTION": "Water Point , Coppermill Lk",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.498829553834933,
+          51.6099507435876
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-195-004",
+        "SAP_DESCRIPTION": "Rubbish Disposal nr Bridge 177",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.485857163051292,
+          51.5301403845937
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-204-005",
+        "SAP_DESCRIPTION": "Rubbish Disposal nr Culvert, u/s Br188",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.485648670571084,
+          51.529472269782
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-204-010",
+        "SAP_DESCRIPTION": "Sanitary Station, Cowley",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.485859251609027,
+          51.5300774670919
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-206-004",
+        "SAP_DESCRIPTION": "Rubbish Disposal, Cowley Moorings",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.406137041158481,
+          51.4994451525841
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-212-022",
+        "SAP_DESCRIPTION": "Water Point, Grand Union Canal",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.364185671324128,
+          51.5013582492707
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-215-007",
+        "SAP_DESCRIPTION": "Water Point, Norwood Yard",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.363566982534596,
+          51.5017362929252
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-215-010",
+        "SAP_DESCRIPTION": "Rubbish Disposal nr Lock 90, Hanwell",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.364142790128302,
+          51.5013486587446
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-215-036",
+        "SAP_DESCRIPTION": "Norwood Elsan",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.312015455589738,
+          51.4837670372704
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-220-018",
+        "SAP_DESCRIPTION": "Sanitary Station, Brentford Lock",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "Yes",
+        "SHOWER": "Yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.312098841154061,
+          51.4838491718048
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GU-220-055",
+        "SAP_DESCRIPTION": "Pump Out, Brentford Lock",
+        "SAP_OBJECT_TYPE": "62",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.464797123296637,
+          51.6366852773854
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GX-001-007",
+        "SAP_DESCRIPTION": "Water Point, Bridge 172, River Chess",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.4655077504887,
+          51.6361819764207
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "GX-001-008",
+        "SAP_DESCRIPTION": "Rubbish Disposal, Chess Basin L1",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.036570951657918,
+          51.5099826065696
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LB-001-030",
+        "SAP_DESCRIPTION": "Rubbish Disposal, Lock 1, Limehouse",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0206535213423443,
+          51.5380602936079
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-003-007",
+        "SAP_DESCRIPTION": "Sanitary Station, Old Ford Lock",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "Yes",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0210963241799623,
+          51.5381576833395
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-003-031",
+        "SAP_DESCRIPTION": "Rubbish Disposal, Old Ford Lock (R. Lee)",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.026013775262912,
+          51.5478176793724
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-004-016",
+        "SAP_DESCRIPTION": "Water Point, East Wick",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0260690932844509,
+          51.5478725658556
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-004-017",
+        "SAP_DESCRIPTION": "Pump Out, East Wick",
+        "SAP_OBJECT_TYPE": "62",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.050205148674704,
+          51.5976989619851
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-011-004",
+        "SAP_DESCRIPTION": "Sanitary Station, Stonebridge Lock",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "Yes",
+        "SHOWER": "Yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0499735123865733,
+          51.5977130976027
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-011-014",
+        "SAP_DESCRIPTION": "Water Point, Lee Navigation",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0500775943715581,
+          51.5976428889298
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-011-015",
+        "SAP_DESCRIPTION": "Pump Out, Lee Navigation",
+        "SAP_OBJECT_TYPE": "62",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0325196023397765,
+          51.6260268589466
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-014-009",
+        "SAP_DESCRIPTION": "Water Point, Lock 15, Picketts Lock",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0300409521084273,
+          51.641542291984
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "LN-016-030",
+        "SAP_DESCRIPTION": "Water Point, Ponders End Lock",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.128393418391059,
+          51.5358005100927
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-006-007",
+        "SAP_DESCRIPTION": "Rubbish Point, St Pancras Carpark",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0999657641052771,
+          51.5328525082453
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-008-007",
+        "SAP_DESCRIPTION": "Water Point, City Road Lock",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0998622802585852,
+          51.532913780066
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-008-070",
+        "SAP_DESCRIPTION": "Refuse Disposal, City Road Lock",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0639061789624873,
+          51.5355354868951
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-010-026",
+        "SAP_DESCRIPTION": "Elsan, Lock 7 Acton's Lock",
+        "SAP_OBJECT_TYPE": "61",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0639061789624873,
+          51.5355354868951
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-010-027",
+        "SAP_DESCRIPTION": "Pump Out, Lock 7 Acton's Lock",
+        "SAP_OBJECT_TYPE": "62",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "Yes",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.045476966030978,
+          51.5325319813238
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-012-005",
+        "SAP_DESCRIPTION": "Sanitary Station, Old Ford",
+        "SAP_OBJECT_TYPE": "42",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "Yes",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "No",
+        "TOILET": "Yes",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0455762843184373,
+          51.5325696038604
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-012-025",
+        "SAP_DESCRIPTION": "Rubbish Disposal, Lock 8, Old Ford Lock",
+        "SAP_OBJECT_TYPE": "59",
+        "WATER_POINT": "No",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.040097920031769,
+          51.5278560805234
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-013-026",
+        "SAP_DESCRIPTION": "Water Point, Mile End",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0401722707333581,
+          51.5278033674049
+        ]
+      },
+      "properties": {
+        "SAP_FUNC_LOC": "RE-013-030",
+        "SAP_DESCRIPTION": "Water Point, Mile End Park",
+        "SAP_OBJECT_TYPE": "60",
+        "WATER_POINT": "Yes",
+        "ELSAN_POINT": "No",
+        "PUMP_OUT_USER_OPERATED": "No",
+        "PUMP_OUT_STAFF_OPERATED": "No",
+        "REFUSE_DISPOSAL": "Yes",
+        "TOILET": "No",
+        "SHOWER": "No"
+      }
+    }
+  ]
+}
